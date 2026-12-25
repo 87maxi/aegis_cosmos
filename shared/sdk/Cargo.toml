@@ -11,11 +11,7 @@ cosmos = []
 solana = []
 
 [dependencies]
-# Shared SDK uses only common dependencies
-thiserror = { workspace = true }
-serde = { workspace = true }
-hex = { workspace = true }
-base64 = { workspace = true }
+# Shared SDK currently has no dependencies
 
 [dev-dependencies]
 anyhow = "1.0"
