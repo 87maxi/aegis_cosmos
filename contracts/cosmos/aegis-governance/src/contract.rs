@@ -5,13 +5,12 @@ use cosmwasm_std::{
     Uint128,
 };
 use cw2::set_contract_version;
-use cw_storage_plus::{Bound, Item, Map};
+use cw_storage_plus::{Item};
 
 use crate::error::ContractError;
 use crate::msg::{
-    ConfigResponse, ExecuteMsg, ExecuteResponse, InfoResponse, InstantiateMsg, MemberInfo,
-    MembersResponse, ProposalAction, ProposalListResponse, ProposalResponse, QueryMsg,
-    ThresholdResponse, VoteOption as MsgVoteOption, VoteSummaryResponse,
+    ConfigResponse, InfoResponse, InstantiateMsg, MemberInfo, MembersResponse, ProposalAction,
+    QueryMsg, ThresholdResponse, VoteOption as MsgVoteOption, VoteSummaryResponse,
 };
 use crate::state::{
     Proposal, ProposalStatus, Vote, CONFIG, MEMBER_WEIGHTS, NEXT_PROPOSAL_ID, PROPOSALS,
@@ -158,7 +157,7 @@ fn execute_vote(
 }
 
 /// Check proposal status based on votes
-fn check_proposal_status(proposal: &Proposal, threshold_percent: u8) -> ProposalStatus {
+fn check_proposal_status(proposal: &Proposal, _threshold_percent: u8) -> ProposalStatus {
     // Simple threshold check: yes votes must exceed threshold
     let total_votes = proposal.yes_votes + proposal.no_votes + proposal.abstain_votes;
 
@@ -209,7 +208,7 @@ fn execute_proposal(
 /// Close proposal
 fn execute_close(
     deps: DepsMut,
-    env: Env,
+    _env: Env,
     info: MessageInfo,
     proposal_id: u64,
 ) -> Result<Response, ContractError> {
@@ -297,10 +296,10 @@ fn execute_register_algorithm(
     _env: Env,
     info: MessageInfo,
     algorithm_id: String,
-    name: String,
-    version: String,
-    verification_key: String,
-    metadata: Option<String>,
+    _name: String,
+    _version: String,
+    _verification_key: String,
+    _metadata: Option<String>,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
 
@@ -316,9 +315,7 @@ fn execute_register_algorithm(
 
     Ok(Response::new()
         .add_attribute("action", "register_algorithm")
-        .add_attribute("algorithm_id", algorithm_id)
-        .add_attribute("name", name)
-        .add_attribute("version", version))
+        .add_attribute("algorithm_id", algorithm_id))
 }
 
 /// Update active algorithm

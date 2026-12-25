@@ -103,7 +103,7 @@ pub fn execute(
 /// Execute transfer
 fn execute_transfer(
     deps: DepsMut,
-    env: Env,
+    _env: Env,
     sender: cosmwasm_std::Addr,
     recipient: String,
     amount: Uint128,
@@ -238,7 +238,7 @@ fn execute_send(
 /// Execute mint
 fn execute_mint(
     deps: DepsMut,
-    env: Env,
+    _env: Env,
     info: MessageInfo,
     recipient: String,
     amount: Uint128,
@@ -283,7 +283,7 @@ fn execute_mint(
 /// Execute burn
 fn execute_burn(
     deps: DepsMut,
-    env: Env,
+    _env: Env,
     sender: cosmwasm_std::Addr,
     amount: Uint128,
 ) -> Result<Response, ContractError> {
@@ -402,7 +402,7 @@ fn execute_verify_compliance(
 
 /// Query handler
 #[entry_point]
-pub fn query(deps: Deps, env: Env, msg: QueryMsg) -> StdResult<Binary> {
+pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
     match msg {
         QueryMsg::Balance { address } => query_balance(deps, address),
         QueryMsg::Allowance { owner, spender } => query_allowance(deps, owner, spender),
