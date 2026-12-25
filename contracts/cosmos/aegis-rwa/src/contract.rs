@@ -120,7 +120,7 @@ fn execute_transfer(
     // Check compliance for transfer
     let compliance_status = COMPLIANCE_STATUS
         .may_load(deps.storage, sender.clone())?
-        .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(&sender.to_string()));
+        .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(sender.as_ref()));
 
     // Check if sender has compliance
     if !compliance_status.kyc_verified || !compliance_status.aml_verified {
@@ -189,7 +189,7 @@ fn execute_send(
     // Check compliance for sender
     let compliance_status = COMPLIANCE_STATUS
         .may_load(deps.storage, info.sender.clone())?
-        .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(&info.sender.to_string()));
+        .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(info.sender.as_ref()));
 
     if !compliance_status.kyc_verified || !compliance_status.aml_verified {
         return Err(ContractError::ComplianceNotVerified);
@@ -255,7 +255,7 @@ fn execute_mint(
     // Check compliance for mint - MUST have KYC/AML verified
     let compliance_status = COMPLIANCE_STATUS
         .may_load(deps.storage, info.sender.clone())?
-        .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(&info.sender.to_string()));
+        .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(info.sender.as_ref()));
 
     if !compliance_status.kyc_verified || !compliance_status.aml_verified {
         return Err(ContractError::ComplianceNotVerified);
