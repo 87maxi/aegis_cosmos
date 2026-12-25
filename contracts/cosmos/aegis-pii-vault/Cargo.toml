@@ -1,0 +1,29 @@
+[package]
+name = "aegis-pii-vault"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+export = []
+staking = ["cosmwasm-std/staking"]
+
+[dependencies]
+cosmwasm-std = { workspace = true, features = ["iterator"] }
+cosmwasm-schema = { version = "1.5" }
+cw-storage-plus = { workspace = true }
+cw2 = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = "1.0"
+hex = "0.4"
+base64 = "0.22"
+
+[dev-dependencies]
+cw-multi-test = { workspace = true }
+anyhow = "1.0"

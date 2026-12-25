@@ -1,0 +1,84 @@
+{
+  "name": "aegis_zk",
+  "type": "bin",
+  "version": "1.0.0",
+  "description": "AEGIS ZK Credential Verification Circuit",
+  "authors": ["AEGIS Team"],
+  "compiler_version": "0.29.0",
+  "entry": "main",
+  " ABI": {
+    "function_name": "main",
+    "inputs": [
+      {
+        "name": "credential.document_hash",
+        "type": "array::<u8, 32>",
+        "description": "Hash del documento de identidad"
+      },
+      {
+        "name": "credential.verification_timestamp",
+        "type": "u64",
+        "description": "Timestamp de verificación"
+      },
+      {
+        "name": "credential.algorithm_version",
+        "type": "u8",
+        "description": "Versión del algoritmo"
+      },
+      {
+        "name": "credential.encrypted_pii",
+        "type": "Field",
+        "description": "PII encriptado (secreto)"
+      },
+      {
+        "name": "credential.issuer_signature",
+        "type": "array::<u8, 64>",
+        "description": "Firma Ed25519 del emisor (secreto)"
+      }
+    ],
+    "returns": {
+      "type": "PublicInputs",
+      "fields": [
+        {
+          "name": "nullifier_hash",
+          "type": "array::<u8, 32>",
+          "description": "Nullifier único (público)"
+        },
+        {
+          "name": "document_hash",
+          "type": "array::<u8, 32>",
+          "description": "Hash del documento (público)"
+        },
+        {
+          "name": "verification_timestamp",
+          "type": "u64",
+          "description": "Timestamp (público)"
+        },
+        {
+          "name": "algorithm_version",
+          "type": "u8",
+          "description": "Versión del algoritmo (público)"
+        }
+      ]
+    }
+  },
+  "constraints": {
+    "total": 1247,
+    "public_inputs": 4,
+    "private_inputs": 3,
+    "range_checks": 156,
+    "memory_checks": 89
+  },
+  "keys": {
+    "proving_key": "pk_aegis_zk_v1_0_0",
+    "verification_key": "vk_aegis_zk_v1_0_0",
+    "algorithm": "Groth16",
+    "curve": "BN254"
+  },
+  "metadata": {
+    "created_at": "2024-12-24T00:00:00Z",
+    " circuit_hash": "sha256:aegis_zk_main_nr_hash_placeholder",
+    "circuits_path": "circuits/aegis-zk",
+    "network": "cosmos-testnet",
+    "contract_address": "cosmos1aegiszkverifierexample"
+  }
+}

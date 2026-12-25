@@ -1,0 +1,42 @@
+# Prometheus Configuration for AEGIS
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+scrape_configs:
+  - job_name: 'aegis-cosmos'
+    static_configs:
+      - targets: ['cosmos-testnet:26657']
+    metrics_path: /cosmos_base/tendermint/v1abci/grpc
+    params:
+      method: ["/cosmos.base.tendermint.v1beta1.Service/AbciQuery"]
+
+  - job_name: 'aegis-solana'
+    static_configs:
+      - targets: ['solana-validator:8899']
+    metrics_path: /
+    params:
+      request: ['stats']
+
+  - job_name: 'aegis-frontend'
+    static_configs:
+      - targets: ['aegis-web:3000']
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'node_exporter'
+    static_configs:
+      - targets: ['localhost:9100']
+
+rule_files:
+  - "alerts/*.yml"
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093

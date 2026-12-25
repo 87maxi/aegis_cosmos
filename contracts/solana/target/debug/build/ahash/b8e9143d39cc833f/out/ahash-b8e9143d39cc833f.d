@@ -1,0 +1,10 @@
+/home/maxi/Documentos/source/codecrypto/rust/AEGIS-Solana/contracts/solana/target/debug/build/ahash/b8e9143d39cc833f/out/ahash-b8e9143d39cc833f.d: /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/lib.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/convert.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/fallback_hash.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/operations.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/random_state.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/specialize.rs
+
+/home/maxi/Documentos/source/codecrypto/rust/AEGIS-Solana/contracts/solana/target/debug/build/ahash/b8e9143d39cc833f/out/libahash-b8e9143d39cc833f.rmeta: /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/lib.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/convert.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/fallback_hash.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/operations.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/random_state.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/specialize.rs
+
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/lib.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/convert.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/fallback_hash.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/operations.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/random_state.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ahash-0.8.17/src/specialize.rs:

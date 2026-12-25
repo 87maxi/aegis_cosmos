@@ -1,0 +1,163 @@
+//! # Messages para el contrato AEGIS RWA
+//!
+//! Define los mensajes de ejecución e instrucción para el contrato
+
+use cosmwasm_schema::{cw_serde, QueryResponses};
+use cosmwasm_std::{Binary, Uint128};
+use cw20::AllowanceResponse;
+
+/// Inicialización del contrato
+#[cw_serde]
+pub struct InstantiateMsg {
+    /// Nombre del token RWA
+    pub name: String,
+    /// Símbolo del token
+    pub symbol: String,
+    /// Decimales del token
+    pub decimals: u8,
+    /// Suministro inicial
+    pub initial_supply: Uint128,
+    /// Dirección del holder inicial
+    pub holder: String,
+    /// Dirección del administrator (multisig)
+    pub admin: String,
+    /// Porcentaje de bloqueo para KYC/AML (0-100)
+    pub kyc_locked_percentage: u8,
+}
+
+/// Ejecución del contrato
+#[cw_serde]
+pub enum ExecuteMsg {
+    /// Transferir tokens
+    Transfer {
+        /// Destinatario
+        recipient: String,
+        /// Cantidad a transferir
+        amount: Uint128,
+    },
+    /// Enviar tokens a otro contrato
+    ///
+    /// Similar a CW20 Send, permite transferir tokens a un contrato diferente
+    /// con un mensaje opcional para llamadas cruzadas.
+    Send {
+        /// Contrato destinatario
+        contract: String,
+        /// Amount a enviar
+        amount: Uint128,
+        /// Data opcional como binary para el contrato destinatario
+        msg: Option<Binary>,
+    },
+    /// Aumentar balance
+    Mint {
+        /// Destinatario del mint
+        recipient: String,
+        /// Cantidad a mintear
+        amount: Uint128,
+    },
+    /// Quemar tokens
+    Burn {
+        /// Cantidad a quemar
+        amount: Uint128,
+    },
+    /// Pausar/Deshacer pausa del contrato
+    Pause {
+        /// Pausar o deshacer pausa
+        pause: bool,
+    },
+    /// Actualizar configuración de KYC
+    UpdateKycConfig {
+        /// Nuevo porcentaje de bloqueo
+        kyc_locked_percentage: u8,
+    },
+    /// Verificar compliance de una dirección
+    VerifyCompliance {
+        /// Dirección a verificar
+        address: String,
+        /// Proof de KYC
+        kyc_proof: Option<String>,
+        /// Proof de AML
+        aml_proof: Option<String>,
+    },
+}
+
+/// Respuestas de ejecución
+#[cw_serde]
+pub enum ExecuteResponse {
+    /// Transferencia exitosa
+    Transfer {
+        /// Sender
+        from: String,
+        /// Recipient
+        to: String,
+        /// Amount transferido
+        amount: Uint128,
+        /// Timestamp
+        timestamp: u64,
+    },
+    /// Compliance verificado
+    ComplianceVerified {
+        /// Dirección verificada
+        address: String,
+        /// Timestamp de verificación
+        timestamp: u64,
+    },
+}
+
+/// Consultas al contrato
+#[cw_serde]
+#[derive(QueryResponses)]
+pub enum QueryMsg {
+    /// Balance de una dirección
+    #[returns(cosmwasm_std::Uint128)]
+    Balance { address: String },
+    /// Allowance de un spender
+    #[returns(AllowanceResponse)]
+    Allowance { owner: String, spender: String },
+    /// Información del token
+    #[returns(cw20::TokenInfoResponse)]
+    TokenInfo {},
+    /// Estado de compliance de una dirección
+    #[returns(ComplianceStatusResponse)]
+    ComplianceStatus { address: String },
+    /// Estado pausado del contrato
+    #[returns(bool)]
+    Paused {},
+    /// Configuración de KYC
+    #[returns(KycConfigResponse)]
+    KycConfig {},
+}
+
+/// Status de compliance
+#[cw_serde]
+pub struct ComplianceStatusResponse {
+    /// Dirección verificada
+    pub address: String,
+    /// KYC verificado
+    pub kyc_verified: bool,
+    /// AML verificado
+    pub aml_verified: bool,
+    /// Timestamp de última verificación
+    pub last_verified_at: Option<u64>,
+}
+
+/// Configuración de KYC
+#[cw_serde]
+pub struct KycConfigResponse {
+    /// Porcentaje bloqueado para compliance
+    pub kyc_locked_percentage: u8,
+    /// Dirección del admin de compliance
+    pub compliance_admin: String,
+}
+
+/// Respuestas de estado general
+#[cw_serde]
+pub struct InfoResponse {
+    /// Nombre del token
+    pub name: String,
+    /// Símbolo
+    pub symbol: String,
+    /// Decimales
+    pub decimals: u8,
+    /// Suministro total
+    pub total_supply: Uint128,
+}

@@ -1,0 +1,105 @@
+version: "3.8"
+
+services:
+  # Cosmos Testnet
+  cosmos-testnet:
+    image: cosmwasm/node-testnet:latest
+    container_name: cosmos-testnet
+    ports:
+      - "26656:26656"  # RPC
+      - "26657:26657"  # P2P
+    volumes:
+      - cosmos-data:/data
+    environment:
+      - CHAIN_ID=aegis-testnet
+      - PRELOAD_GAS=1000000
+    restart: unless-stopped
+
+  # Secret Network (optional)
+  secret-testnet:
+    image: secretnetwork/allinone:latest
+    container_name: secret-testnet
+    ports:
+      - "26658:26656"  # RPC
+      - "1318:1317"    # REST
+    volumes:
+      - secret-data:/data
+    environment:
+      - SECRETD_MONIKER=secret-testnet
+    restart: unless-stopped
+
+  # Solana Testnet
+  solana-validator:
+    image: solana-labs/solana:latest
+    container_name: solana-testnet
+    ports:
+      - "8899:8899"    # RPC
+      - "8900:8900"    # TPU
+      - "8899:8899/udp" # RPC UDP
+    command:
+      - solana-test-validator
+      --bpf-program
+      - "CREDENTIAL_ISSUER_ID_PLACEHOLDER"
+      --bpf-program
+      - "AML_SCREENING_ID_PLACEHOLDER"
+      --bpf-program
+      - "CREDENTIAL_STORE_ID_PLACEHOLDER"
+      --bpf-program
+      - "REVOCATION_REGISTRY_ID_PLACEHOLDER"
+    restart: unless-stopped
+
+  # Monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./infra/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    restart: unless-stopped
+
+  # Frontend
+  aegis-web:
+    build:
+      context: ./frontend/aegis-web
+      dockerfile: Dockerfile
+    container_name: aegis-web
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_COSMOS_RPC_URL=http://cosmos-testnet:26657
+      - NEXT_PUBLIC_SOLANA_RPC_URL=http://solana-validator:8899
+    depends_on:
+      - cosmos-testnet
+      - solana-validator
+    restart: unless-stopped
+
+volumes:
+  cosmos-data:
+  secret-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  default:
+    name: aegis-network
+    driver: bridge

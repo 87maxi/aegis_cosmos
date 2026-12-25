@@ -1,0 +1,10 @@
+/home/maxi/Documentos/source/codecrypto/rust/AEGIS-Solana/contracts/solana/target/debug/build/spl-token/1bbedc7edc8a613d/out/spl_token-1bbedc7edc8a613d.d: /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/lib.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/error.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/instruction.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/native_mint.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/processor.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/state.rs
+
+/home/maxi/Documentos/source/codecrypto/rust/AEGIS-Solana/contracts/solana/target/debug/build/spl-token/1bbedc7edc8a613d/out/libspl_token-1bbedc7edc8a613d.rmeta: /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/lib.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/error.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/instruction.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/native_mint.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/processor.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/state.rs
+
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/lib.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/error.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/instruction.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/native_mint.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/processor.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/spl-token-4.0.0/src/state.rs:

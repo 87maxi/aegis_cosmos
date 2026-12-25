@@ -1,0 +1,11 @@
+[package]
+name = "aegis_zk"
+type = "bin"
+authors = ["AEGIS Team"]
+
+[dependencies]
+std
+
+[[test]]
+name = "aegis_zk_tests"
+path = "tests/aegis_zk_tests.nr"

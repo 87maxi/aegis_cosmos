@@ -1,0 +1,93 @@
+//! # State management para AEGIS RWA
+//!
+//! Definición de estructuras de estado y claves de almacenamiento
+
+use cosmwasm_schema::cw_serde;
+use cosmwasm_std::{Addr, Uint128};
+use cw_storage_plus::{Item, Map};
+
+/// Configuración del contrato
+#[cw_serde]
+pub struct Config {
+    /// Nombre del token
+    pub name: String,
+    /// Símbolo del token
+    pub symbol: String,
+    /// Decimales
+    pub decimals: u8,
+    /// Suministro total actual
+    pub total_supply: Uint128,
+    /// Dirección del administrador
+    pub admin: Addr,
+    /// Porcentaje de tokens bloqueados por KYC
+    pub kyc_locked_percentage: u8,
+    /// Dirección de compliance admin
+    pub compliance_admin: Addr,
+}
+
+/// Estado de compliance de una dirección
+#[cw_serde]
+pub struct ComplianceStatus {
+    /// Dirección verificada
+    pub address: String,
+    /// KYC verificado
+    pub kyc_verified: bool,
+    /// AML verificado
+    pub aml_verified: bool,
+    /// Timestamp de última verificación
+    pub last_verified_at: Option<u64>,
+    /// Proof hash de KYC (solo hash, no PII)
+    pub kyc_proof_hash: Option<String>,
+    /// Proof hash de AML
+    pub aml_proof_hash: Option<String>,
+}
+
+impl ComplianceStatus {
+    /// Crear default ComplianceStatus para una dirección
+    ///
+    /// Esto evita duplicación de código al crear defaults para addresses
+    ///
+    /// # Arguments
+    /// * `address` - Address de la dirección
+    ///
+    /// # Examples
+    /// ```
+    /// let status = ComplianceStatus::default_for("user1");
+    /// assert_eq!(status.kyc_verified, false);
+    /// assert_eq!(status.aml_verified, false);
+    /// ```
+    pub fn default_for(address: &str) -> Self {
+        Self {
+            address: address.to_string(),
+            kyc_verified: false,
+            aml_verified: false,
+            last_verified_at: None,
+            kyc_proof_hash: None,
+            aml_proof_hash: None,
+        }
+    }
+}
+
+/// Balance de una dirección
+#[cw_serde]
+pub struct BalanceInfo {
+    /// Dirección del holder
+    pub address: String,
+    /// Balance total
+    pub balance: Uint128,
+    /// Balance bloqueado por KYC
+    pub kyc_locked: Uint128,
+    /// Balance disponible para transferir
+    pub available: Uint128,
+}
+
+/// Claves de almacenamiento
+pub const CONFIG: Item<Config> = Item::new("config");
+pub const COMPLIANCE_STATUS: Map<Addr, ComplianceStatus> = Map::new("compliance");
+pub const BALANCES: Map<Addr, Uint128> = Map::new("balances");
+pub const ALLOWANCES: Map<(Addr, Addr), Uint128> = Map::new("allowances");
+pub const PAUSED: Item<bool> = Item::new("paused");
+
+// REMOVED: EVENT_LOG - never used in contract.rs
+
+// REMOVED: EventLog struct - never used in contract.rs

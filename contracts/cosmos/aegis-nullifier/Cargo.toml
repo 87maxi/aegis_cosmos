@@ -1,0 +1,25 @@
+[package]
+name = "aegis-nullifier"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+export = []
+
+[dependencies]
+cosmwasm-std = { workspace = true }
+cosmwasm-schema = { version = "1.5" }
+cw-storage-plus = { workspace = true }
+cw2 = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+cw-multi-test = { workspace = true }
+anyhow = "1.0"

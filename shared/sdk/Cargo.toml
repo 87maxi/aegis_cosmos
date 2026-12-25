@@ -1,0 +1,21 @@
+[package]
+name = "aegis-sdk"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[features]
+default = []
+cosmos = []
+solana = []
+
+[dependencies]
+# Shared SDK uses only common dependencies
+thiserror = { workspace = true }
+serde = { workspace = true }
+hex = { workspace = true }
+base64 = { workspace = true }
+
+[dev-dependencies]
+anyhow = "1.0"

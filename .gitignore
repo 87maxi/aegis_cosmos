@@ -1,0 +1,51 @@
+# Rust
+target/
+**/*.rs.bak
+*.pdb
+Cargo.lock
+
+# Node
+/node_modules/
+.pnpm-store/
+*.log
+.DS_Store
+coverage/
+jest coverage/
+
+# Frontend
+/.next/
+/out/
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Testing
+.coverage/
+.nyc_output/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+*.wasm
+*.so
+*.dylib
+*.dll
+
+# Docs
+/docs/.vuepress/dist/
+
+# Misc
+*.cache
+*.tmp
+*.orig
+
+/frontend/.next
+/frontend/node_modules/

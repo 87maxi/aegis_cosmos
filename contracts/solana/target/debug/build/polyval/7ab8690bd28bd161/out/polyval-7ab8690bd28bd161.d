@@ -1,0 +1,10 @@
+/home/maxi/Documentos/source/codecrypto/rust/AEGIS-Solana/contracts/solana/target/debug/build/polyval/7ab8690bd28bd161/out/polyval-7ab8690bd28bd161.d: /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/lib.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/soft64.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/mulx.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/autodetect.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/clmul.rs
+
+/home/maxi/Documentos/source/codecrypto/rust/AEGIS-Solana/contracts/solana/target/debug/build/polyval/7ab8690bd28bd161/out/libpolyval-7ab8690bd28bd161.rmeta: /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/lib.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/soft64.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/mulx.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/autodetect.rs /home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/clmul.rs
+
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/lib.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/soft64.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/mulx.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/autodetect.rs:
+/home/maxi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/polyval-0.5.3/src/backend/clmul.rs:
