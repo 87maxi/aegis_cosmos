@@ -468,13 +468,15 @@ mod tests {
         };
 
         let env = cosmwasm_std::Env {
-            chain_id: cosmwasm_std::ChainId::from_string("testing").unwrap(),
             block: cosmwasm_std::BlockInfo {
+                chain_id: "testing".to_string(),
                 height: 1,
                 time: cosmwasm_std::Timestamp::from_seconds(1),
-                index: 0,
             },
-            contract: cosmwasm_std::Addr::unchecked("contract"),
+            contract: cosmwasm_std::ContractInfo {
+                address: cosmwasm_std::Addr::unchecked("contract"),
+            },
+            transaction: None,
         };
 
         let info = MessageInfo {
