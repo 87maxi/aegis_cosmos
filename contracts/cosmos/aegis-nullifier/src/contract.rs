@@ -36,11 +36,34 @@ pub fn instantiate(
         .add_attribute("admin", msg.admin))
 }
 
+/// Execute handler
+#[entry_point]
+pub fn execute(
+    deps: DepsMut,
+    env: Env,
+    info: MessageInfo,
+    msg: crate::msg::ExecuteMsg,
+) -> Result<Response, ContractError> {
+    match msg {
+        crate::msg::ExecuteMsg::RegisterNullifier {
+            nullifier,
+            algorithm_version,
+            metadata,
+        } => execute_register_nullifier(deps, env, info, nullifier, algorithm_version, metadata),
+        crate::msg::ExecuteMsg::VerifyNullifier { nullifier } => {
+            execute_verify_nullifier(deps, info, nullifier)
+        }
+        crate::msg::ExecuteMsg::RemoveNullifier { nullifier } => {
+            execute_remove_nullifier(deps, env, info, nullifier)
+        }
+    }
+}
+
 /// Execute register nullifier
 fn execute_register_nullifier(
     deps: DepsMut,
     env: Env,
-    _info: MessageInfo,
+    info: MessageInfo,
     nullifier: String,
     algorithm_version: String,
     metadata: Option<String>,
@@ -83,16 +106,45 @@ fn execute_register_nullifier(
         .add_attribute("registered_at", env.block.time.seconds().to_string()))
 }
 
+/// Execute remove nullifier (admin only)
+fn execute_remove_nullifier(
+    deps: DepsMut,
+    _env: Env,
+    info: MessageInfo,
+    nullifier: String,
+) -> Result<Response, ContractError> {
+    let config = CONFIG.load(deps.storage)?;
+
+    // Only admin can remove nullifiers
+    if info.sender != config.admin {
+        return Err(ContractError::Unauthorized(
+            "Only admin can remove nullifiers".to_string(),
+        ));
+    }
+
+    // Check if nullifier exists
+    if !NULLIFIERS.has(deps.storage, nullifier.clone()) {
+        return Err(ContractError::NullifierNotFound(nullifier.clone()));
+    }
+
+    NULLIFIERS.remove(deps.storage, nullifier.clone());
+
+    Ok(Response::new()
+        .add_attribute("action", "remove_nullifier")
+        .add_attribute("nullifier", nullifier))
+}
+
 /// Execute verify nullifier
 fn execute_verify_nullifier(
     _deps: DepsMut,
     _info: MessageInfo,
     _nullifier: String,
 ) -> Result<Response, ContractError> {
-    // This is actually a query operation, but we support it as execute for batch operations
-    Err(ContractError::Unauthorized(
-        "Use query instead of execute for nullifier verification".to_string(),
-    ))
+    // Verify nullifier is actually a query operation
+    // This function exists for batch verification scenarios but mainly delegates to query
+    Ok(Response::new()
+        .add_attribute("action", "verify_nullifier_info")
+        .add_attribute("info", "use QueryMsg::NullifierExists instead"))
 }
 
 /// Query handler
