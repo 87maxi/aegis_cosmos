@@ -41,7 +41,6 @@ export const NetworkConfig = {
   // Contract Addresses
   CONTRACTS: {
     // Cosmos Contracts
-    COSMOS_RWA: process.env.NEXT_PUBLIC_COSMOS_RWA_CONTRACT || '',
     COSMOS_ZK_VERIFIER: process.env.NEXT_PUBLIC_COSMOS_ZK_VERIFIER_CONTRACT || '',
     COSMOS_NULLIFIER: process.env.NEXT_PUBLIC_COSMOS_NULLIFIER_CONTRACT || '',
     COSMOS_GOVERNANCE: process.env.NEXT_PUBLIC_COSMOS_GOVERNANCE_CONTRACT || '',
@@ -189,7 +188,7 @@ export function validateNetworkConfig(): {
   }
 
   // Check contract addresses
-  const requiredContracts = ['COSMOS_RWA', 'COSMOS_ZK_VERIFIER', 'COSMOS_NULLIFIER', 'COSMOS_GOVERNANCE']
+  const requiredContracts = ['COSMOS_ZK_VERIFIER', 'COSMOS_NULLIFIER', 'COSMOS_GOVERNANCE']
   for (const contract of requiredContracts) {
     if (!NetworkConfig.CONTRACTS[contract as keyof typeof NetworkConfig.CONTRACTS]) {
       warnings.push(`${contract} contract address not configured`)
