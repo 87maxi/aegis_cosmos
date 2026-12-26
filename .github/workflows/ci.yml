@@ -49,7 +49,7 @@ jobs:
       run: pnpm install --frozen-lockfile
       
     - name: Build Cosmos contracts
-      run: cargo build --release -p aegis-rwa -p aegis-zk-verifier -p aegis-nullifier -p aegis-governance
+      run: cargo build --release -p aegis-zk-verifier -p aegis-nullifier -p aegis-governance -p aegis-pii-vault
       
     - name: Build Solana modules
       run: cargo build --release -p aegis-credential-issuer -p aegis-aml-screening -p aegis-credential-store -p aegis-revocation-registry
