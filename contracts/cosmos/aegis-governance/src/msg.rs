@@ -377,3 +377,10 @@ pub struct ConfigResponse {
     /// Execution delay
     pub execution_delay_seconds: u64,
 }
+
+/// Mensaje de migración para upgrades del contrato
+#[cw_serde]
+pub struct MigrateMsg {
+    /// Nueva versión del contrato
+    pub new_version: String,
+}

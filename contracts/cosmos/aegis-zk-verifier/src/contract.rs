@@ -451,41 +451,6 @@ pub fn ibc_packet_timeout(
         .map_err(|e| ContractError::IbcError(e.to_string()))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use cosmwasm_std::testing::mock_dependencies;
-
-    #[test]
-    fn test_instantiate() {
-        let mut deps = mock_dependencies();
-        let msg = InstantiateMsg {
-            default_verification_key: None,
-            default_algorithm_version: "v1.0.0".to_string(),
-        };
-
-        let env = cosmwasm_std::Env {
-            block: cosmwasm_std::BlockInfo {
-                chain_id: "testing".to_string(),
-                height: 1,
-                time: cosmwasm_std::Timestamp::from_seconds(1),
-            },
-            contract: cosmwasm_std::ContractInfo {
-                address: cosmwasm_std::Addr::unchecked("contract"),
-            },
-            transaction: None,
-        };
-
-        let info = MessageInfo {
-            sender: cosmwasm_std::Addr::unchecked("creator"),
-            funds: vec![],
-        };
-
-        let result = instantiate(deps.as_mut(), env, info, msg);
-        assert!(result.is_ok());
-    }
-}
-
 // ==========================================
 // MIGRATION SUPPORT
 // ==========================================
@@ -532,4 +497,39 @@ pub fn migrate(
         .add_attribute("action", "migrate")
         .add_attribute("new_version", msg.new_version)
         .add_attribute("contract", CONTRACT_NAME))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cosmwasm_std::testing::mock_dependencies;
+
+    #[test]
+    fn test_instantiate() {
+        let mut deps = mock_dependencies();
+        let msg = InstantiateMsg {
+            default_verification_key: None,
+            default_algorithm_version: "v1.0.0".to_string(),
+        };
+
+        let env = cosmwasm_std::Env {
+            block: cosmwasm_std::BlockInfo {
+                chain_id: "testing".to_string(),
+                height: 1,
+                time: cosmwasm_std::Timestamp::from_seconds(1),
+            },
+            contract: cosmwasm_std::ContractInfo {
+                address: cosmwasm_std::Addr::unchecked("contract"),
+            },
+            transaction: None,
+        };
+
+        let info = MessageInfo {
+            sender: cosmwasm_std::Addr::unchecked("creator"),
+            funds: vec![],
+        };
+
+        let result = instantiate(deps.as_mut(), env, info, msg);
+        assert!(result.is_ok());
+    }
 }
