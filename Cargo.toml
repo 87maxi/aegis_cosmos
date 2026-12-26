@@ -6,6 +6,8 @@ members = [
     "contracts/cosmos/aegis-pii-vault",
     "contracts/cosmos/identity-registry",
     "contracts/cosmos/credential-issuer",
+    "contracts/cosmos/revocation-registry",
+    "contracts/cosmos/merkle-anchor",
     "shared/sdk",
     "shared/types",
     "shared/crypto",
