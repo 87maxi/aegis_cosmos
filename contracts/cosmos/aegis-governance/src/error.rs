@@ -42,6 +42,10 @@ pub enum ContractError {
     #[error("Proposal ya cerrada: {0}")]
     ProposalClosed(u64),
 
+    /// Error personalizado para proposal cerrada con mensaje
+    #[error("{0}")]
+    ProposalClosedMessage(String),
+
     /// Unauthorized
     #[error("{0}")]
     Unauthorized(String),

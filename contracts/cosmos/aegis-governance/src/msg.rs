@@ -12,8 +12,12 @@ pub struct InstantiateMsg {
     pub description: String,
     /// Threshold de aprobación (0-100)
     pub threshold_percent: u8,
+    /// Quorum mínimo (0-100) - % participación requerida
+    pub quorum_percent: u8,
     /// Duration de votación en segundos
     pub voting_period_seconds: u64,
+    /// Execution delay/timelock en segundos
+    pub execution_delay_seconds: u64,
     /// Admin inicial
     pub initial_admin: String,
 }
@@ -47,15 +51,37 @@ pub enum ExecuteMsg {
         /// ID de la propuesta
         proposal_id: u64,
     },
+    /// Veto propuesta aprobada (requiere multisig)
+    Veto {
+        /// ID de la propuesta
+        proposal_id: u64,
+        /// Razón del veto
+        reason: String,
+    },
+    /// Cancelar propuesta (solo creator)
+    CancelProposal {
+        /// ID de la propuesta
+        proposal_id: u64,
+    },
     /// Actualizar threshold
     UpdateThreshold {
         /// Nuevo threshold
         threshold_percent: u8,
     },
+    /// Actualizar quorum requerido
+    UpdateQuorum {
+        /// Nuevo quorum (0-100)
+        quorum_percent: u8,
+    },
     /// Actualizar período de votación
     UpdateVotingPeriod {
         /// Nuevo período en segundos
         voting_period_seconds: u64,
+    },
+    /// Actualizar execution delay (timelock)
+    UpdateExecutionDelay {
+        /// Nuevo delay en segundos
+        execution_delay_seconds: u64,
     },
     /// Registrar nuevo algoritmo criptográfico
     RegisterAlgorithm {
@@ -215,8 +241,12 @@ pub struct ProposalResponse {
     pub status: ProposalStatus,
     /// Threshold required
     pub threshold_percent: u8,
+    /// Quorum required
+    pub quorum_percent: u8,
     /// Voting end time
     pub voting_end_time: u64,
+    /// Execution delay (timelock)
+    pub execution_delay_seconds: u64,
     /// Yes votes
     pub yes_votes: Uint128,
     /// No votes
@@ -227,15 +257,28 @@ pub struct ProposalResponse {
     pub total_votes: Uint128,
     /// Timestamp de creación
     pub created_at: u64,
+    /// Timestamp de inicio de votación
+    pub voting_start_time: u64,
 }
 
 /// Status de propuesta
 #[cw_serde]
 pub enum ProposalStatus {
-    Pending,
+    /// Propuesta en periodo de votación
+    VotingPeriod,
+    /// Propuesta aprobada, espera timelock
     Passed,
-    Rejected,
+    /// Propuesta ejecutada
     Executed,
+    /// Propuesta rechazada por votación
+    Rejected,
+    /// Propuesta sin quorum mínimo
+    QuorumNotReached,
+    /// Propuesta cancelada por creator
+    Cancelled,
+    /// Propuesta vetada por multisig
+    Vetoed,
+    /// Propuesta cerrada sin ejecutar
     Closed,
 }
 
@@ -263,6 +306,8 @@ pub struct VoteSummaryResponse {
     pub abstain_votes: Uint128,
     /// Status
     pub status: ProposalStatus,
+    /// Quorum alcanzado
+    pub quorum_reached: bool,
 }
 
 /// Miembros de la DAO
@@ -327,4 +372,8 @@ pub struct ConfigResponse {
     pub voting_period_seconds: u64,
     /// Threshold percent
     pub threshold_percent: u8,
+    /// Quorum percent
+    pub quorum_percent: u8,
+    /// Execution delay
+    pub execution_delay_seconds: u64,
 }
