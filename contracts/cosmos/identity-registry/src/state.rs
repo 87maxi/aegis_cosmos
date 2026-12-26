@@ -1,6 +1,5 @@
 //! State management for identity registry
 
-use cosmwasm_std::Addr;
 use cw_storage_plus::{Item, Map};
 use serde::{Deserialize, Serialize};
 

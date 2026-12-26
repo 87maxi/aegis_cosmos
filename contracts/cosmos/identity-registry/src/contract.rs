@@ -91,7 +91,7 @@ fn execute_register_identity(
         updated_at: 0,
         status: IdentityStatus::Active as u8,
     };
-    IDENTITIES.save(deps.storage, &wallet, &profile)?;
+    IDENTITIES.save(deps.storage, wallet.clone(), &profile)?;
 
     Ok(Response::new()
         .add_attribute("action", "register_identity")
@@ -110,15 +110,15 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
             let admin = ADMIN.load(deps.storage)?;
             to_json_binary(&admin)
         }
-        QueryMsg::GetConfig {} => to_json_binary(&serde_json::json!({})),
-        QueryMsg::GetVerificationCounts {} => to_json_binary(&serde_json::json!({})),
-        QueryMsg::GetStatusCounts {} => to_json_binary(&serde_json::json!({})),
+        QueryMsg::GetConfig {} => to_json_binary(&serde_json::to_value(&serde_json::json!({})).map_err(|e| cosmwasm_std::StdError::generic_err(e.to_string()))?),
+        QueryMsg::GetVerificationCounts {} => to_json_binary(&Vec::<(String, u64)>::new()),
+        QueryMsg::GetStatusCounts {} => to_json_binary(&Vec::<(String, u64)>::new()),
     }
 }
 
 fn query_get_identity(deps: Deps, wallet: String) -> StdResult<Binary> {
     let profile = IDENTITIES
-        .load(deps.storage, &wallet)
+        .load(deps.storage, wallet)
         .map_err(|_| cosmwasm_std::StdError::not_found("identity"))?;
 
     to_json_binary(&IdentityResponse {
@@ -153,4 +153,39 @@ pub fn migrate(
         .add_attribute("action", "migrate")
         .add_attribute("contract", CONTRACT_NAME)
         .add_attribute("new_version", CONTRACT_VERSION))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cosmwasm_std::{testing::mock_dependencies, Addr};
+
+    #[test]
+    fn test_instantiate() {
+        let mut deps = mock_dependencies();
+        let msg = InstantiateMsg {
+            admin: "admin1".to_string(),
+            max_metadata_hash_size: 32,
+        };
+
+        let info = MessageInfo {
+            sender: Addr::unchecked("creator"),
+            funds: vec![],
+        };
+
+        let env = Env {
+            block: cosmwasm_std::BlockInfo {
+                chain_id: "testing".to_string(),
+                height: 1,
+                time: cosmwasm_std::Timestamp::from_seconds(1),
+            },
+            contract: cosmwasm_std::ContractInfo {
+                address: Addr::unchecked("contract"),
+            },
+            transaction: None,
+        };
+
+        let result = instantiate(deps.as_mut(), env, info, msg);
+        assert!(result.is_ok());
+    }
 }
