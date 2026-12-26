@@ -201,6 +201,15 @@ pub enum QueryMsg {
     /// Configuración de KYC
     #[returns(KycConfigResponse)]
     KycConfig {},
+    /// Count de transfer events
+    #[returns(TransferEventsCount)]
+    TransferEventsCount {},
+    /// Count de mint events
+    #[returns(MintEventsCount)]
+    MintEventsCount {},
+    /// Count de burn events
+    #[returns(BurnEventsCount)]
+    BurnEventsCount {},
 }
 
 /// Status de compliance
@@ -263,4 +272,35 @@ pub struct MinterResponse {
 pub struct MigrateMsg {
     /// Nueva versión del contrato
     pub new_version: String,
+}
+
+// ==========================================
+// QUERY HOOKS FOR INDEXERS (Simplified)
+// ==========================================
+
+/// Count de transfer events
+#[cw_serde]
+pub struct TransferEventsCount {
+    /// Total transfers
+    pub total: u64,
+    /// Último timestamp
+    pub last_timestamp: Option<u64>,
+}
+
+/// Count de mint events
+#[cw_serde]
+pub struct MintEventsCount {
+    /// Total mints
+    pub total: u64,
+    /// Último timestamp
+    pub last_timestamp: Option<u64>,
+}
+
+/// Count de burn events
+#[cw_serde]
+pub struct BurnEventsCount {
+    /// Total burns
+    pub total: u64,
+    /// Último timestamp
+    pub last_timestamp: Option<u64>,
 }

@@ -843,6 +843,9 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
         QueryMsg::ComplianceStatus { address } => query_compliance_status(deps, address),
         QueryMsg::Paused {} => query_paused(deps),
         QueryMsg::KycConfig {} => query_kyc_config(deps),
+        QueryMsg::TransferEventsCount {} => query_transfer_events_count(deps),
+        QueryMsg::MintEventsCount {} => query_mint_events_count(deps),
+        QueryMsg::BurnEventsCount {} => query_burn_events_count(deps),
     }
 }
 
@@ -991,6 +994,74 @@ fn query_minter(deps: Deps) -> StdResult<Binary> {
         cap: config.mint_cap,
     };
     to_json_binary(&minter)
+}
+
+// ==========================================
+// QUERY HOOKS FOR INDEXERS - Event Counts
+// ==========================================
+
+/// Count transfer events for indexer queries
+/// Contar eventos de transfer para indexers
+///
+/// # Returns
+/// * `TransferEventsCount` - Total count y último timestamp
+fn query_transfer_events_count(deps: Deps) -> StdResult<Binary> {
+    let total = crate::state::TRANSFER_EVENTS
+        .keys_raw(deps.storage, None, None, cosmwasm_std::Order::Ascending)
+        .count() as u64;
+    
+    // Get last timestamp by querying with highest key
+    let last_timestamp = crate::state::TRANSFER_EVENTS
+        .range(deps.storage, None, None, cosmwasm_std::Order::Descending)
+        .next()
+        .transpose()?
+        .map(|(key, _)| key.1); // Return the timestamp part
+    
+    let response = crate::msg::TransferEventsCount {
+        total,
+        last_timestamp,
+    };
+    to_json_binary(&response)
+}
+
+/// Count mint events for indexer queries
+/// Contar eventos de mint para indexers
+fn query_mint_events_count(deps: Deps) -> StdResult<Binary> {
+    let total = crate::state::MINT_EVENTS
+        .keys_raw(deps.storage, None, None, cosmwasm_std::Order::Ascending)
+        .count() as u64;
+    
+    let last_timestamp = crate::state::MINT_EVENTS
+        .range(deps.storage, None, None, cosmwasm_std::Order::Descending)
+        .next()
+        .transpose()?
+        .map(|(key, _)| key.1);
+    
+    let response = crate::msg::MintEventsCount {
+        total,
+        last_timestamp,
+    };
+    to_json_binary(&response)
+}
+
+/// Count burn events for indexer queries
+/// Contar eventos de burn para indexers
+fn query_burn_events_count(deps: Deps) -> StdResult<Binary> {
+    let total = crate::state::BURN_EVENTS
+        .keys_raw(deps.storage, None, None, cosmwasm_std::Order::Ascending)
+        .count() as u64;
+    
+    let last_timestamp = crate::state::BURN_EVENTS
+        .range(deps.storage, None, None, cosmwasm_std::Order::Descending)
+        .next()
+        .transpose()?
+        .map(|(key, _)| key.1);
+    
+    let response = crate::msg::BurnEventsCount {
+        total,
+        last_timestamp,
+    };
+    to_json_binary(&response)
 }
 
 /// Query compliance status for an address.

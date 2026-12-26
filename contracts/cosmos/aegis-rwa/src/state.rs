@@ -131,6 +131,9 @@ pub const BALANCES: Map<Addr, Uint128> = Map::new("balances");
 pub const ALLOWANCES: Map<(Addr, Addr), AllowanceInfo> = Map::new("allowances");
 pub const PAUSED: Item<bool> = Item::new("paused");
 
-// REMOVED: EVENT_LOG - never used in contract.rs
-
-// REMOVED: EventLog struct - never used in contract.rs
+// Event storage para queries de indexers
+// Usamos simple tuple (u64, u64) para (event_id, timestamp)
+pub const TRANSFER_EVENTS: Map<(u64, u64), ()> = Map::new("transfer_events");
+pub const MINT_EVENTS: Map<(u64, u64), ()> = Map::new("mint_events");
+pub const BURN_EVENTS: Map<(u64, u64), ()> = Map::new("burn_events");
+pub const NEXT_EVENT_ID: Item<u64> = Item::new("next_event_id");
