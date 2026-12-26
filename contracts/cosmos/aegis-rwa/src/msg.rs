@@ -78,6 +78,44 @@ pub enum ExecuteMsg {
         /// Proof de AML
         aml_proof: Option<String>,
     },
+    /// Approve a spender to access `amount` tokens (CW20-Baseline)
+    /// Autoriza a un spender para acceder a `amount` tokens
+    Approve {
+        /// Spender autorizado
+        spender: String,
+        /// Amount autorizado
+        amount: Uint128,
+        /// Expiry opcional (None = nunca expira)
+        expires: Option<cw20::Expiration>,
+    },
+    /// Increase allowance to `amount` (CW20-Baseline)
+    /// Aumentar allowance existente a `amount`
+    IncreaseAllowance {
+        /// Spender a aumentar allowance
+        spender: String,
+        /// Amount a aumentar
+        amount: Uint128,
+        /// Expiry opcional
+        expires: Option<cw20::Expiration>,
+    },
+    /// Decrease allowance to `amount` (CW20-Baseline)
+    /// Disminuir allowance existente en `amount`
+    DecreaseAllowance {
+        /// Spender a disminuir allowance
+        spender: String,
+        /// Amount a disminuir
+        amount: Uint128,
+        /// Expiry opcional
+        expires: Option<cw20::Expiration>,
+    },
+    /// Burn tokens from `sender`'s account (CW20-Baseline)
+    /// Quemar tokens de la cuenta de owner (usando allowance)
+    BurnFrom {
+        /// Owner de los tokens
+        owner: String,
+        /// Amount a quemar
+        amount: Uint128,
+    },
 }
 
 /// Respuestas de ejecución

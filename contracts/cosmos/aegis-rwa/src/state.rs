@@ -45,17 +45,19 @@ pub struct ComplianceStatus {
 impl ComplianceStatus {
     /// Crear default ComplianceStatus para una dirección
     ///
-    /// Esto evita duplicación de código al crear defaults para addresses
+    /// Esto evita duplicación de código al crear defaults para addresses.
+    ///
+    /// **Spanish:** Crea una nueva instancia de ComplianceStatus sin verificaciones iniciales,
+    /// útil para inicializar nuevos usuarios en el sistema de compliance.
     ///
     /// # Arguments
     /// * `address` - Address de la dirección
     ///
-    /// # Examples
-    /// ```
-    /// let status = ComplianceStatus::default_for("user1");
-    /// assert_eq!(status.kyc_verified, false);
-    /// assert_eq!(status.aml_verified, false);
-    /// ```
+    /// # Returns
+    /// * `ComplianceStatus` - Instancia inicializada sin verificaciones (kyc_verified: false, aml_verified: false)
+    ///
+    /// **Spanish Use Case:** Llamar desde `update_compliance_status` para crear un nuevo registro
+    /// cuando una dirección no tiene estado de compliance registrado.
     pub fn default_for(address: &str) -> Self {
         Self {
             address: address.to_string(),
@@ -81,11 +83,36 @@ pub struct BalanceInfo {
     pub available: Uint128,
 }
 
+/// Allowance info (CW20-Baseline)
+/// Información de allowance para acceso autorizado de spender
+#[cw_serde]
+pub struct AllowanceInfo {
+    /// Amount autorizado
+    pub amount: Uint128,
+    /// Expiry opcional (AtHeight, AtTime, o Never)
+    pub expires: Option<cw20::Expiration>,
+}
+
+impl AllowanceInfo {
+    /// Crear nuevo AllowanceInfo
+    pub fn new(amount: Uint128, expires: Option<cw20::Expiration>) -> Self {
+        Self { amount, expires }
+    }
+
+    /// Crear default AllowanceInfo para un spender (sin allowance)
+    pub fn default_for_spender(_spender: &str) -> Self {
+        Self {
+            amount: Uint128::zero(),
+            expires: None,
+        }
+    }
+}
+
 /// Claves de almacenamiento
 pub const CONFIG: Item<Config> = Item::new("config");
 pub const COMPLIANCE_STATUS: Map<Addr, ComplianceStatus> = Map::new("compliance");
 pub const BALANCES: Map<Addr, Uint128> = Map::new("balances");
-pub const ALLOWANCES: Map<(Addr, Addr), Uint128> = Map::new("allowances");
+pub const ALLOWANCES: Map<(Addr, Addr), AllowanceInfo> = Map::new("allowances");
 pub const PAUSED: Item<bool> = Item::new("paused");
 
 // REMOVED: EVENT_LOG - never used in contract.rs

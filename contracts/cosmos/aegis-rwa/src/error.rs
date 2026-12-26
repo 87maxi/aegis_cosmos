@@ -53,8 +53,8 @@ pub enum ContractError {
     SerializationError(String),
 
     /// No autorizado
-    #[error("No autorizado")]
-    Unauthorized,
+    #[error("No autorizado: {0}")]
+    Unauthorized(String),
 }
 
 /// Result type alias
