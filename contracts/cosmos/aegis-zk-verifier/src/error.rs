@@ -49,6 +49,18 @@ pub enum ContractError {
     /// Error IBC
     #[error("Error IBC: {0}")]
     IbcError(String),
+
+    /// Error de packet IBC
+    #[error("Invalido packet IBC: {0}")]
+    InvalidIbcPacket(String),
+
+    /// Order de canal invalido (debe ser ordenado)
+    #[error("Orden de canal invalido: {0}")]
+    InvalidChannelOrder(String),
+
+    /// Error de serialización (alias para StdError)
+    #[error("Error de serialización: {0}")]
+    SerializationError(String),
 }
 
 /// Result type alias

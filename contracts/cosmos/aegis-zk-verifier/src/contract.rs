@@ -15,13 +15,17 @@ use crate::msg::{ExecuteMsg, InfoResponse, InstantiateMsg, QueryMsg};
 use crate::state::{VerificationKeyEntry, CONFIG, VERIFICATION_KEYS};
 
 // Version del contrato
+
+// Make bytes_to_fr public for use in IBC module
 const CONTRACT_NAME: &str = "aegis-zk-verifier";
 const CONTRACT_VERSION: &str = "0.1.0";
 
 /// Helper function to convert bytes to Fr field element
 /// Converts up to 32 bytes to a Fr field element using big-endian conversion
 /// Returns None if bytes exceed 32 bytes
-fn bytes_to_fr(bytes: &[u8]) -> Option<Fr> {
+///
+/// This function is public for use in IBC packet verification
+pub fn bytes_to_fr(bytes: &[u8]) -> Option<Fr> {
     if bytes.len() > 32 {
         return None;
     }
