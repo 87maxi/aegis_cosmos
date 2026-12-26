@@ -1,335 +1,559 @@
 # 🧪 AEGIS Development & Testing Guide
 
-> Complete guide for developing, testing, and analyzing the AEGIS system locally
+> Complete guide for developing, testing, and analyzing the AEGIS system locally **without Docker**
 
 ---
 
 ## 📋 Table of Contents
 
-1. [Development Environment Setup](#development-environment-setup)
-2. [Contract Building & Deployment](#contract-building--deployment)
-3. [Testing Infrastructure](#testing-infrastructure)
-4. [State Verification](#state-verification)
-5. [Debug & Analysis](#debug--analysis)
-6. [System Architecture Diagrams](#system-architecture-diagrams)
-7. [Cross-System Communication](#cross-system-communication)
-8. [Running Both Systems Simultaneously](#running-both-systems-simultaneously)
-9. [Performance Monitoring](#performance-monitoring)
+1. [System Requirements](#system-requirements)
+2. [Step-by-Step Installation](#step-by-step-installation)
+3. [Workspace Setup](#workspace-setup)
+4. [Development Commands](#development-commands)
+5. [Testing](#testing)
+6. [State Verification](#state-verification)
+7. [Debug & Analysis](#debug--analysis)
+8. [System Architecture](#system-architecture)
 
 ---
 
-## 🛠️ Development Environment Setup
+## 💻 System Requirements
 
-### Minimum Requirements
+### Minimum Hardware
+- **RAM**: 8GB minimum, 16GB recommended
+- **Storage**: 50GB free space
+- **CPU**: 4 cores or higher
+
+### Operating System
+- **Linux** (Ubuntu 20.04+, Debian 11+, or SUSE openSUSE)
+- **macOS** (12.0 Monterey or later)
+- **Windows** (WSL2 with Ubuntu 20.04+)
+
+---
+
+## 📥 Step-by-Step Installation
+
+### 1. Install Rust Toolchain
 
 ```bash
-# Rust Toolchain
-rustup update stable
-rustup component add rustfmt clippy
+# Install rustup (Rust installer)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
-# Node.js
-node --version  # >= v20
-pnpm --version  # >= v8
+# Source your shell to load rustup
+source $HOME/.cargo/env
 
-# Docker
-docker --version
-docker-compose --version
+# Verify installation
+rustc --version  # Should show 1.70 or higher
+cargo --version  # Should show 1.70 or higher
+
+# Add Rust components
+rustup component add rustfmt
+rustup component add clippy
+rustup component add rust-analyzer
 ```
 
-### AEGIS-Specific Setup
+### 2. Install Node.js (v20+)
 
 ```bash
-# Clone repository
+# Option 1: Using NodeSource repository (Ubuntu/Debian)
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs
+
+# Option 2: Using nvm (Recommended for multiple versions)
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+nvm install 20
+nvm use 20
+nvm alias default 20
+
+# Option 3: Download binary from https://nodejs.org
+# Extract and add to PATH
+export PATH="$HOME/.node/bin:$PATH"
+
+# Verify installation
+node --version  # Should show v20.x.x
+npm --version   # Should show 9.x.x or higher
+```
+
+### 3. Install pnpm
+
+```bash
+# Install pnpm globally using npm
+npm install -g pnpm
+
+# Verify installation
+pnpm --version  # Should show 8.x.x or higher
+```
+
+### 4. Install Solana CLI
+
+```bash
+# Install Solana CLI tools
+sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+
+# Add Solana to PATH
+export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+
+# Verify installation
+solana-version  # Should show 1.17+
+
+# Optionally install solana-test-validator
+cargo install solana-test-validator  # OR use the one from main Solana install
+```
+
+### 5. Install Cosmos SDK CLI (cosmd)
+
+```bash
+# Option 1: Using binary release (Recommended)
+# Download latest release from https://github.com/cosmos/gaia/releases
+wget https://github.com/cosmos/gaia/releases/download/v8.0.0/gaia_8.0.0_linux_amd64.tar.gz
+tar -xvf gaia_8.0.0_linux_amd64.tar.gz
+sudo mv gaia_8.0.0_linux_amd64/simd /usr/local/bin/
+sudo mv gaia_8.0.0_linux_amd64/cosmd /usr/local/bin/
+
+# Option 2: Build from source
+git clone https://github.com/cosmos/gaia.git
+cd gaia
+make build
+sudo cp build/simd /usr/local/bin/
+sudo cp build/cosmd /usr/local/bin/
+
+# Verify installation
+cosmd version  # Should show 8.0.x
+cosmd --help
+```
+
+### 6. Install jq (for JSON parsing)
+
+```bash
+# Ubuntu/Debian
+sudo apt-get install -y jq
+
+# macOS
+brew install jq
+
+# SUSE/openSUSE
+sudo zypper install -y jq
+
+# Verify
+jq --version
+```
+
+### 7. Install Other Dependencies
+
+```bash
+# Install make (for build automation)
+sudo apt-get install -y make  # Ubuntu/Debian
+brew install make              # macOS
+sudo zypper install -y make    # SUSE/openSUSE
+
+# Install hexdump for binary inspection
+sudo apt-get install -y xxd   # Ubuntu/Debian
+brew install xxd              # macOS
+
+# Install jq for JSON processing
+sudo apt-get install -y jq    # Ubuntu/Debian
+brew install jq               # macOS
+sudo zypper install -y jq     # SUSE/openSUSE
+
+# Install additional tools
+sudo apt-get install -y curl wget git tar
+```
+
+---
+
+## 📦 Project Dependencies
+
+The AEGIS project has the following dependencies organized by category:
+
+### Core Dependencies (Workspace-wide)
+
+**Rust/CosmWasm:**
+```toml
+cosmwasm-std = "1.5"          # CosmWasm core SDK
+cosmwasm-schema = "1.5"       # Schema generation
+cw-storage-plus = "1.2"       # Advanced storage
+cw2 = "1.1"                   # Contract versioning
+cw-utils = "1.0"              # CW utilities
+cw20 = "1.1"                  # CW20 token standard
+cw-multi-test = "1.1"         # Testing framework
+thiserror = "1.0"             # Error handling
+serde = "1.0"                 # Serialization
+```
+
+**Zero-Knowledge Cryptography (Arkworks):**
+```toml
+ark-ff = "0.4"                # Finite field arithmetic
+ark-ec = "0.4"                # Elliptic curve cryptography
+ark-groth16 = "0.4"           # Groth16 proof system
+ark-bn254 = "0.4"             # BN254 pairing-friendly curve
+ark-serialize = "0.4"         # Serialization for arkworks
+ark-std = "0.4"               # Standard library for arkworks
+```
+
+**General Utilities:**
+```toml
+ed25519-dalek = "2.0"         # Ed25519 signatures
+sha2 = "0.10"                 # SHA-2 hashing
+sha3 = "0.10"                 # SHA-3 hashing
+hex = "0.4"                   # Hex encoding
+base64 = "0.22"               # Base64 encoding
+```
+
+### Contract-Specific Dependencies
+
+**aegis-rwa:**
+- All workspace dependencies + CW20 standard compliance
+- Testing: `cw-multi-test`, `anyhow`
+
+**aegis-zk-verifier:**
+- All workspace dependencies + Arkworks (ZK proofs)
+- Features: `ibc3` (IBC v3 support)
+- Testing: `cw-multi-test`, `anyhow`
+
+**aegis-governance:**
+- All workspace dependencies
+- DAO governance with quorum requirements
+- Testing: `cw-multi-test`, `anyhow`
+
+**aegis-pii-vault:**
+- All workspace dependencies + `hex`, `serde_json`
+- TEE (Trusted Execution Environment) support
+- Testing: `cw-multi-test`, `anyhow`
+
+**aegis-nullifier:**
+- All workspace dependencies
+- Nullifier registry for ZK proof replay prevention
+- Testing: `cw-multi-test`, `anyhow`
+
+### Frontend Dependencies (package.json)
+
+```bash
+# Core frameworks
+react = "^19.0.0"
+next = "^16.0.0"
+
+# Wallet connections
+@solana/web3.js
+@cosmjs/proto-signing
+cosmjs
+
+# State management
+zustand
+
+# UI components
+# (Check frontend/package.json for complete list)
+```
+
+---
+
+## 🏗️ Workspace Setup
+
+### Clone Repository
+
+```bash
+# Clone the AEGIS repository
 git clone https://github.com/aegis-network/aegis
 cd aegis
 
-# Initialize workspace
-cargo workspace activate
-
-# Generate environment template
-cp .env.example .env.development
+# Verify you're on the correct branch
+git branch  # Should show 'main'
+git status  # Should show clean working tree
 ```
 
-### Environment Configuration
+### Initialize Workspace
 
 ```bash
-# Edit .env.development
-cp .env.development .env.local
+# Fetch all workspace dependencies
+cargo fetch
 
-# Cosmos Configuration
-export COSMOS_CHAIN_ID=aegis-localnet
-export COSMOS_RPC=http://localhost:26657
-export COSMOS_LCD=http://localhost:1317
-export COSMOS_KEYRING=test
-export COSMOS_KEY_BACKEND=os
-
-# Solana Configuration
-export SOLANA_RPC=https://api.devnet.solana.com
-export SOLANA_WS=wss://api.devnet.solana.com
-
-# Secret Network
-export SECRET_CHAIN_ID=secret-testnet
-export SECRET_RPC=https://rpc.testnet.enclave.ky
-export SECRET_LCD=https://api.testnet.enclave.ky
-
-# Contract Addresses (populate after deployment)
-export RWA_CONTRACT_ADDRESS=""
-export ZK_VERIFIER_CONTRACT_ADDRESS=""
-export GOVERNANCE_CONTRACT_ADDRESS=""
-export PII_VAULT_ADDRESS=""
-```
-
----
-
-## 🏗️ Contract Building & Deployment
-
-### Build Workspace
-
-```bash
-# Full workspace build
+# Build the workspace (compiles all contracts)
 cargo build --workspace --release
 
-# Specific contracts
-cargo build -p aegis-rwa --release
-cargo build -p aegis-zk-verifier --release
-cargo build -p aegis-governance --release
-cargo build -p aegis-pii-vault --release
+# This will compile:
+# - aegis-rwa (CW20 Token with compliance)
+# - aegis-zk-verifier (Groth16 ZK proof verification)
+# - aegis-governance (DAO governance with quorum)
+# - aegis-pii-vault (TEE encrypted PII storage)
+# - aegis-nullifier (Nullifier registry)
+# - shared/* packages (SDK, types, crypto)
+
+# Expected output: "Finished release [optimized]"
 ```
 
 ### Generate Schemas
 
 ```bash
-# RWA Contract Schema
-cd contracts/cosmos/aegis-rwa
-cargo schema
+# Generate schemas for all contracts
+cd contracts/cosmos/aegis-rwa && cargo schema
+cd ../aegis-zk-verifier && cargo schema
+cd ../aegis-governance && cargo schema
+cd ../aegis-pii-vault && cargo schema
+cd ../aegis-nullifier && cargo schema
 
-# ZK Verifier Schema
-cd ../aegis-zk-verifier
-cargo schema
-
-# Governance Schema
-cd ../aegis-governance
-cargo schema
-
-# PII Vault Schema
-cd ../aegis-pii-vault
-cargo schema
+# Schemas will be in target/schema/
+ls target/schema/
 ```
 
-### Deploy to Localnet
+### Environment Configuration
+
+The project uses the following environment variables:
+
+#### Cosmos Variables
 
 ```bash
-# Initialize local Cosmos network
-cd infra
-docker-compose up -d cosmos-node
+# RPC endpoint for Cosmos SDK node
+export COSMOS_RPC="http://localhost:26657"
 
-# Wait for node to sync
-sleep 10
+# REST API (LCD) endpoint
+export COSMOS_LCD="http://localhost:1317"
 
-# Deploy RWA contract
-cd contracts/cosmos/aegis-rwa
-make deploy-localnet
+# Chain ID for local network
+export COSMOS_CHAIN_ID="aegis-localnet"
 
-# Deploy ZK Verifier
-cd ../aegis-zk-verifier
-make deploy-localnet
+# Keyring backend (os, file, test, keyring)
+export COSMOS_KEYRING="test"
 
-# Deploy Governance
-cd ../aegis-governance
-make deploy-localnet
+# Key backend
+export COSMOS_KEY_BACKEND="os"
+```
 
-# Save addresses
-cp .env.example .env.deployed
-# Update with actual addresses
+#### Solana Variables
+
+```bash
+# Solana RPC URL (devnet for development)
+export SOLANA_RPC="https://api.devnet.solana.com"
+
+# WebSocket URL for real-time updates
+export SOLANA_WS="wss://api.devnet.solana.com"
+```
+
+#### Secret Network Variables (Optional)
+
+```bash
+# Secret Network RPC endpoint
+export SECRET_RPC="https://rpc.testnet.enclave.ky"
+
+# Secret Network LCD endpoint
+export SECRET_LCD="https://api.testnet.enclave.ky"
+
+# Chain ID
+export SECRET_CHAIN_ID="secret-testnet"
+```
+
+#### Contract Addresses
+
+```bash
+# After deploying contracts, set these addresses:
+export RWA_CONTRACT="cosmos1..."
+export ZK_VERIFIER_CONTRACT="cosmos1..."
+export GOVERNANCE_CONTRACT="cosmos1..."
+export PII_VAULT_CONTRACT="secret1..."
+```
+
+#### Frontend Variables
+
+The frontend uses `NEXT_PUBLIC_` prefixed variables:
+
+```bash
+# Cosmos endpoints
+NEXT_PUBLIC_COSMOS_RPC_URL=https://rpc.juno.itastaker.com
+NEXT_PUBLIC_COSMOS_LCD_URL=https://lcd.juno.itastaker.com
+NEXT_PUBLIC_COSMOS_CHAIN_ID=juno-testnet
+
+# Solana endpoints
+NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
+NEXT_PUBLIC_SOLANA_CLUSTER=devnet
+
+# Contract addresses (after deployment)
+NEXT_PUBLIC_COSMOS_RWA_CONTRACT=
+NEXT_PUBLIC_COSMOS_ZK_VERIFIER_CONTRACT=
+NEXT_PUBLIC_COSMOS_GOVERNANCE_CONTRACT=
 ```
 
 ---
 
-## 🧪 Testing Infrastructure
+## 🛠️ Development Commands
 
-### Contract Unit Tests
+### Build Commands
 
 ```bash
-# All tests
+# Build all contracts (release mode)
+cargo build --workspace --release
+
+# Build all contracts (debug mode - for testing)
+cargo build --workspace
+
+# Build specific contract
+cargo build -p aegis-rwa --release
+cargo build -p aegis-zk-verifier --release
+cargo build -p aegis-governance --release
+cargo build -p aegis-pii-vault --release
+cargo build -p aegis-nullifier --release
+
+# Clean and rebuild
+cargo clean
+cargo build --workspace --release
+```
+
+### Run Tests
+
+```bash
+# Run all tests
 cargo test --workspace
 
-# Specific package
+# Run tests for specific contract
 cargo test -p aegis-rwa
+cargo test -p aegis-governance
+cargo test -p aegis-pii-vault
 
-# With coverage
-cargo tarpaulin --workspace --out Html
-
-# See detailed output
+# Run tests with verbose output
 cargo test -p aegis-rwa -- --nocapture
+
+# Run specific test
+cargo test -p aegis-rwa test_instantiate -- --nocapture
+
+# Run tests with coverage
+cargo tarpaulin --workspace --out Html
 ```
 
-### Integration Tests
+### Code Quality Checks
 
 ```bash
-# Run all integration tests
-pnpm test:integration
+# Run clippy (linter)
+cargo clippy --workspace --all-targets --all-features
 
-# Run specific test file
-pnpm test:integration -- tests/rwa.test.ts
+# Fix clippy warnings
+cargo clippy --workspace --fix --allow-dirty
 
-# Debug integration test
-pnpm test:integration -- --inspect --test=aegis-rwa.test.ts
+# Format code
+cargo fmt --workspace -- --check  # Check formatting
+cargo fmt --workspace             # Auto-format
+
+# Check formatting without fixing
+cargo fmt --workspace -- --check
 ```
 
-### End-to-End Tests
+### Contract Commands
 
 ```bash
-# Install Playwright
+# Generate schema for a contract
+cd contracts/cosmos/aegis-rwa
+cargo schema
+
+# Query contract state (requires running node)
+cosmd query contract <CONTRACT_ADDRESS> '{"token_info":{}}'
+cosmd query contract <CONTRACT_ADDRESS> '{"balance":{"address":"<ADDR>"}}'
+
+# Check contract status
+cosmd query contract <CONTRACT_ADDRESS> query
+```
+
+---
+
+## 🧪 Testing
+
+### Unit Tests
+
+```bash
+# All contract tests
+cargo test --workspace
+
+# Test coverage report
+cargo tarpaulin --workspace --out Html
+open target/cargo-tarpaulin/report.html  # Open in browser
+```
+
+### Frontend Tests (if available)
+
+```bash
+# Navigate to frontend
+cd frontend
+
+# Install dependencies
+pnpm install
+
+# Run unit tests
+pnpm test
+
+# Run E2E tests
 pnpm exec playwright install
-
-# Run all E2E tests
 pnpm test:e2e
 
-# Debug mode
+# Debug E2E tests
 pnpm test:e2e --debug
-
-# Specific test
-pnpm test:e2e -- --grep="governance"
 ```
 
-### Test Configuration
+### Integration Test Checklist
 
-```typescript
-// tests/setup.ts
-import { AegisSDK } from '../shared/sdk';
-
-let rwa: AegisSDK;
-let zkVerifier: AegisSDK;
-let governance: AegisSDK;
-
-beforeAll(async () => {
-  rwa = new AegisSDK(process.env.RWA_CONTRACT!);
-  zkVerifier = new AegisSDK(process.env.ZK_VERIFIER_CONTRACT!);
-  governance = new AegisSDK(process.env.GOVERNANCE_CONTRACT!);
-  
-  // Deploy test contracts if needed
-  await deployTestContracts();
-});
-
-afterAll(async () => {
-  // Cleanup
-  await cleanupTestState();
-});
-```
+- [ ] Deploy all contracts to local network
+- [ ] Verify contract addresses saved
+- [ ] Test RWA token mint/transfer/burn
+- [ ] Verify ZK proof submission
+- [ ] Test governance proposal lifecycle
+- [ ] Verify PII vault encryption
+- [ ] Check compliance expiry enforcement
 
 ---
 
 ## 📊 State Verification
 
-### Cosmos Query Commands
+### Use Verification Script
 
 ```bash
-# Check RWA token info
+# Make script executable
+chmod +x scripts/verify-system-state.sh
+
+# Set required environment variables
+export RWA_CONTRACT=<your_rwa_contract_address>
+export ZK_VERIFIER_CONTRACT=<your_zk_verifier_address>
+export GOVERNANCE_CONTRACT=<your_governance_address>
+
+# Run verification
+./scripts/verify-system-state.sh
+```
+
+### Manual Verification Commands
+
+```bash
+# RWA Contract
 cosmd query contract <RWA_ADDRESS> '{"token_info":{}}'
+cosmd query contract <RWA_ADDRESS> '{"config":{}}'
+cosmd query contract <RWA_ADDRESS> '{"metadata":{}}'
+cosmd query contract <RWA_ADDRESS> '{"balance":{"address":"<ADDR>"}}'
+cosmd query contract <RWA_ADDRESS> '{"compliance_status":{"address":"<ADDR>"}}'
 
-# Query balances
-cosmd query contract <RWA_ADDRESS> '{"balance":{"address":"<USER_ADDRESS>"}}'
+# ZK Verifier
+cosmd query contract <ZK_ADDRESS> '{"registered_algorithms":{}}'
+cosmd query contract <ZK_ADDRESS> '{"info":{}}'
 
-# Query compliance status
-cosmd query contract <RWA_ADDRESS> '{"compliance_status":{"address":"<USER_ADDRESS>"}}'
-
-# Query governance proposals
+# Governance
 cosmd query gov proposals --page=1 --limit=20
-
-# Query proposal details
 cosmd query gov proposal <ID> --indent=true
-
-# Query proposal votes
 cosmd query gov proposal <ID> votes --indent=true
-
-# Query governance config
 cosmd query gov params --indent=true
-```
 
-### Solana Query Commands
-
-```bash
-# Get program info
-solana program info <PROGRAM_ADDRESS>
-
-# Query account data
-solana account <ACCOUNT_ADDRESS> --output json
-
-# Get transactions
-solana get-signatures-for-address <ACCOUNT_ADDRESS> --limit=50
-
-# Search transactions by signature
-solana transaction <SIGNATURE> --output json
-```
-
-### Secret Network Query
-
-```bash
-# Query PII Vault
-curl -X POST https://rpc.testnet.enclave.ky \
+# PII Vault (if using Secret Network)
+curl -X POST $SECRET_RPC \
   -H "Content-Type: application/json" \
-  -d '{
-    "jsonrpc":"2.0",
-    "id":"0",
-    "method":"eth_call",
-    "params":[{
-      "to":"<PII_VAULT_ADDRESS>",
-      "data":"<ENCODED_QUERY>"
-    },"latest"]
-  }'
+  -d '{"jsonrpc":"2.0","method":"wasm/contract-state","params":{"contract_addr":"<ADDR>","query":{"info":{}}},"id":1}'
 ```
 
-### Custom Verification Script
+### Query Transaction Details
 
-```typescript
-// scripts/verify-state.ts
-import { AegisSDK } from '../shared/sdk';
+```bash
+# Full transaction details
+cosmd query tx <TX_HASH> --indent=true > tx_details.json
 
-interface VerificationReport {
-  timestamp: Date;
-  rwa: {
-    tokenInfo: any;
-    config: any;
-    metadata: any;
-  };
-  governance: {
-    proposals: number;
-    totalVotingPower: string;
-    activeProposals: number;
-  };
-  zkVerifier: {
-    registeredAlgorithms: number;
-    defaultAlgorithm: string;
-  };
-}
+# Extract specific information
+cat tx_details.json | jq '{
+  height: .height,
+  txhash: .txhash,
+  gas_used: .gas_used,
+  events: .logs[0].events
+}'
 
-async function verifySystemState(): Promise<VerificationReport> {
-  const rwa = new AegisSDK(process.env.RWA_CONTRACT!);
-  const governance = new AegisSDK(process.env.GOVERNANCE_CONTRACT!);
-  const zkVerifier = new AegisSDK(process.env.ZK_VERIFIER_CONTRACT!);
-
-  return {
-    timestamp: new Date(),
-    rwa: {
-      tokenInfo: await rwa.queryTokenInfo(),
-      config: await rwa.queryConfig(),
-      metadata: await rwa.queryMetadata(),
-    },
-    governance: {
-      proposals: await governance.queryProposalCount(),
-      totalVotingPower: await governance.queryTotalVotingPower(),
-      activeProposals: await governance.queryActiveProposalCount(),
-    },
-    zkVerifier: {
-      registeredAlgorithms: await zkVerifier.queryRegisteredAlgorithmsCount(),
-      defaultAlgorithm: await zkVerifier.queryDefaultAlgorithm(),
-    },
-  };
-}
-
-verifySystemState()
-  .then(report => console.log(JSON.stringify(report, null, 2)))
-  .catch(console.error);
+# Get contract events
+cosmd query tx <TX_HASH> | grep -A 20 "contract_"
 ```
 
 ---
@@ -339,181 +563,110 @@ verifySystemState()
 ### Enable Debug Logging
 
 ```bash
-# Rust contracts
+# Rust contracts - set log level
 export RUST_LOG=debug,cosmwasm_std=trace
+
+# Run with logging
 cargo run --release --bin your-binary
 
-# Frontend
+# Frontend - enable debug mode
 export NEXT_PUBLIC_DEBUG=true
 export NEXT_PUBLIC_LOG_LEVEL=debug
-pnpm dev
+cd frontend && pnpm dev
 ```
 
-### Transaction Analysis
+### Gas Analysis
 
 ```bash
-# Get full transaction details
-cosmd query tx <TX_HASH> --indent=true > tx_<TX_HASH>.json
-
-# Extract events
-cosmd query tx <TX_HASH> --indent=true | jq '.logs[0].events'
-
-# Check gas usage
-cosmd query tx <TX_HASH> --indent=true | jq '.gas_used'
-
-# Analyze message
-cosmd query tx <TX_HASH> --indent=true | jq '.tx.body.messages'
-```
-
-### Contract State Dump
-
-```rust
-// In contract or test
-use cosmwasm_std::to_json_binary;
-
-pub fn dump_state(deps: Deps) -> StdResult<String> {
-    let config = CONFIG.load(deps.storage)?;
-    let balance_count = BALANCES.keys(deps.storage, None, None, Order::Ascending).count();
-    let proposal_count = PROPOSALS.keys(deps.storage, None, None, Order::Ascending).count();
-    
-    Ok(format!(
-        r#"
-Config:
-  Name: {}
-  Symbol: {}
-  Total Supply: {}
-  
-Statistics:
-  Balance Count: {}
-  Proposal Count: {}
-  Active Proposals: {}
-"#,
-        config.name,
-        config.symbol,
-        config.total_supply,
-        balance_count,
-        proposal_count,
-        // Add more stats as needed
-    ))
-}
-```
-
-### Gas Profiling
-
-```bash
-# Measure gas for specific operation
+# Estimate gas before transaction
 cosmd tx contract execute <ADDRESS> \
   --message '{"mint":{"recipient":"...","amount":"1000"}}' \
   --gas 1000000 \
-  --dry-run 2>&1 | grep "gas_wanted"
+  --gas-flags=estimate \
+  --dry-run
 
-# Record actual gas used after execution
-cosmd query tx <TX_HASH> | grep "gas_used"
+# Get actual gas used from completed transaction
+cosmd query tx <TX_HASH> --indent=true | jq '.gas_used'
 ```
 
-### Event Log Analysis
+### Event Monitoring
 
 ```bash
-# All events for contract
+# Monitor contract events in real-time
 cosmd query events \
   --events 'contract_address=<ADDRESS>' \
-  --paginate > events_all.json
+  --paginate
 
 # Filter by event type
-cosmd query events \
-  --events 'transfer' \
-  --paginate > events_transfer.json
-
-# Filter multiple events
-cosmd query events \
-  --events 'transfer,message,cosmos_msgs' \
-  --paginate > events_combined.json
+cosmd query events --events 'transfer' --paginate
 ```
 
-### Storage Pattern Analysis
+### State Inspection
 
 ```rust
-// Analyze storage patterns
-pub fn analyze_storage(deps: Deps) -> StdResult<StorageAnalysis> {
-    // Count balances by type
-    let balances: Vec<_> = BALANCES
-        .range(deps.storage, None, None, Order::Ascending)
-        .collect();
+// Add to your contract for debugging
+use cosmwasm_std::{to_json_binary, Deps};
+
+pub fn dump_state(deps: Deps) -> cosmwasm_std::StdResult<String> {
+    let config = crate::state::CONFIG.load(deps.storage)?;
+    let balance_count = crate::state::BALANCES
+        .keys(deps.storage, None, None, cosmwasm_std::Order::Ascending)
+        .count();
     
-    // Count allowances by spender
-    let allowances: Vec<_> = ALLOWANCES
-        .range(deps.storage, None, None, Order::Ascending)
-        .collect();
-    
-    // Count proposals by status
-    let proposals: Vec<_> = PROPOSALS
-        .range(deps.storage, None, None, Order::Ascending)
-        .collect();
-    
-    Ok(StorageAnalysis {
-        total_balances: balances.len(),
-        total_allowances: allowances.len(),
-        total_proposals: proposals.len(),
-        // Add more metrics
-    })
+    Ok(format!(
+        "Contract State:\nConfig: {:?}\nBalance Count: {}",
+        config, balance_count
+    ))
 }
 ```
 
 ---
 
-## 📈 System Architecture Diagrams
-
-### A. Complete System Flow
+## 🏛️ System Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         AEGIS SYSTEM OVERVIEW                       │
-└─────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│  CLIENT LAYER                                                   │
+│  Next.js 16.5.3 + React 19.3.1 | Multi-Wallet Support (7)     │
+├─────────────────────────────────────────────────────────────────┤
+│  LAYER 1: SOLANA - Compliance & Identity                        │
+│  • credential-issuer  • aml-screening   • identity-registry    │
+│  • credential-store • revocation-registry                      │
+├─────────────────────────────────────────────────────────────────┤
+│  LAYER 2: SECRET NETWORK - Privacy TEE                         │
+│  • aegis-pii-vault (AES-256 encrypted PII storage)             │
+│  • Trusted Execution Environment (TEE)                         │
+├─────────────────────────────────────────────────────────────────┤
+│  LAYER 3: COSMOS SDK - RWA Execution                            │
+│  • aegis-rwa (CW20 Token)  • aegis-zk-verifier                 │
+│  • aegis-nullifier  • aegis-governance  • algo-registry        │
+└─────────────────────────────────────────────────────────────────┘
+```
 
-┌─────────────────┐
-│   User Browser  │
-│   (Next.js App) │
-└────────┬────────┘
-         │
-         ├───► Solana Devnet
-         │     └─► AML Screening
-         │     └─► KYC Verification
-         │     └─► Credential Issuance
-         │
-         ├───► Cosmos Testnet
-         │     └─► RWA Token (Mint/Transfer/Burn)
-         │     └─► ZK Verifier (Groth16 Proof)
-         │     └─► Governance (Proposals/Voting)
-         │     └─► PII Vault (Encrypted Storage)
-         │
-         └───► Secret Network
-               └─► TEE Enclave (Secure Decryption)
+### Data Flow
 
-┌─────────────────────────────────────────────────────────────────────┐
-│                         DATA FLOW                                   │
-└─────────────────────────────────────────────────────────────────────┘
+```
+1. User Request
+   │
+   ├─► Compliance Check (Solana)
+   │    └─► AML Screening
+   │    └─► KYC Verification
+   │    └─► Generate ZK Proof
+   │
+   ├─► RWA Operation (Cosmos)
+   │    └─► Verify ZK Proof
+   │    └─► Check Compliance
+   │    └─► Execute Transfer/Mint/Burn
+   │
+   └─► Governance Action (Cosmos)
+        └─► Submit Proposal
+        └─► Cast Vote
+        └─► Execute (after timelock)
+```
 
-User Request
-    │
-    ├───► Compliance Check (Solana)
-    │       └─► AML Screening
-    │       └─► KYC Verification
-    │       └─► Generate ZK Proof
-    │
-    ├───► RWA Operation (Cosmos)
-    │       └─► Verify ZK Proof
-    │       └─► Check Compliance
-    │       └─► Execute Transfer/Mint/Burn
-    │
-    └───► Governance Action (Cosmos)
-            └─► Submit Proposal
-            └─► Cast Vote
-            └─► Execute (after timelock)
+### Security Layers
 
-┌─────────────────────────────────────────────────────────────────────┐
-│                    SECURITY LAYERS                                  │
-└─────────────────────────────────────────────────────────────────────┘
-
+```
 Layer 1: Client Authentication
 ├─ Multi-wallet support (7 wallets)
 ├─ Signature verification
@@ -521,8 +674,8 @@ Layer 1: Client Authentication
 
 Layer 2: Protocol Validation
 ├─ CW20 standard compliance
-├─ ZK proof verification
-├─ Compliance validation
+├─ ZK proof verification (Groth16 on BN254)
+├─ Compliance validation (KYC/AML)
 └─ Time-based expiry checking
 
 Layer 3: TEE Protection
@@ -531,311 +684,31 @@ Layer 3: TEE Protection
 └─ Secure decryption
 ```
 
-### B. Contract Interaction Matrix
+---
 
-```
-┌──────────────┬─────────┬─────────┬──────────┬───────────┬──────────┐
-│              │ RWA     │ ZK      │ Gov     │ PII Vault │ Solana   │
-├──────────────┼─────────┼─────────┼──────────┼───────────┼──────────┤
-│ Mint Tokens  │    ✓    │    ✓    │          │           │          │
-│ Transfer     │    ✓    │    ✓    │          │           │          │
-│ Governance   │         │         │    ✓     │           │          │
-│ Compliance   │    ✓    │    ✓    │    ✓     │    ✓      │    ✓     │
-│ Veto         │         │         │    ✓     │           │          │
-│ PII Storage  │         │         │          │    ✓      │          │
-│ ZK Proof     │         │    ✓    │          │           │          │
-│ IBC Cross-   │         │    ✓    │          │           │          │
-└──────────────┴─────────┴─────────┴──────────┴───────────┴──────────┘
-```
+## 📝 Quick Start Checklist
+
+1. [ ] Install Rust toolchain
+2. [ ] Install Node.js (v20+) and pnpm
+3. [ ] Install Solana CLI
+4. [ ] Install Cosmos CLI (cosmd/simd)
+5. [ ] Install jq and other utilities
+6. [ ] Clone repository
+7. [ ] Run `cargo fetch`
+8. [ ] Run `cargo build --workspace --release`
+9. [ ] Copy `.env.example` to `.env.local`
+10. [ ] Run tests: `cargo test --workspace`
+11. [ ] Run verification: `./scripts/verify-system-state.sh`
 
 ---
 
-## 🔄 Cross-System Communication
+## 📚 Additional Resources
 
-### A. Cosmos → Solana
-
-```typescript
-// Bridge from Cosmos to Solana
-export async function submitComplianceToSolana(
-  userAddress: string,
-  complianceData: ComplianceData
-): Promise<Signature> {
-  const programId = new PublicKey(process.env.AML_PROGRAM_ID!);
-  
-  const accountInfo = await getAccountInfo(programId);
-  
-  const transaction = new Transaction()
-    .add(
-      Instruction.fromCode(
-        AML_PROGRAM_LAYOUT.encode('verifyCompliance', {
-          user: new PublicKey(userAddress),
-          data: complianceData
-        })
-      )
-    );
-  
-  return await solanaProvider.signAndSend(transaction);
-}
-```
-
-### B. Cosmos ↔ Cosmos (IBC)
-
-```typescript
-// IBC Packet Setup
-export async function setupIBCChannel(
-  fromAddress: string,
-  toAddress: string
-): Promise<IBCChannel> {
-  const msg = {
-    ibc_channel_open: {
-      channel: {
-        endpoint: {
-          channel_id: 'channel-0',
-          port_id: 'transfer'
-        },
-        counterparty_endpoint: {
-          channel_id: 'channel-1',
-          port_id: 'transfer'
-        },
-        order: 'ORDER_UNORDERED',
-        version: 'cosmos-sdk-v0.46'
-      }
-    }
-  };
-  
-  const response = await cosmwasmClient.execute(
-    fromAddress,
-    'cosmos.hub',
-    [msg],
-    'auto'
-  );
-  
-  return response;
-}
-```
-
-### C. Secret Network → Cosmos
-
-```typescript
-// Query PII Vault via Secret Network
-export async function getPiiFromSecret(
-  vaultAddress: string,
-  userId: string,
-  piiType: string
-): Promise<DecryptedPII | null> {
-  const query = {
-    query: {
-      smart: {
-        contract_addr: vaultAddress,
-        msg: {
-          get_pii: {
-            user_id: userId,
-            pii_type: piiType
-          }
-        }
-      }
-    }
-  };
-  
-  const response = await fetch(
-    `${process.env.SECRET_RPC}/wasm/smart`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(query)
-    }
-  );
-  
-  return response.json();
-}
-```
-
----
-
-## 🚀 Running Both Systems Simultaneously
-
-### Method 1: Docker Compose (Recommended)
-
-```yaml
-# docker-compose.yml
-version: '3.8'
-
-services:
-  # Cosmos Localnet
-  cosmos:
-    image: confio/gaia:5.0
-    ports:
-      - "26657:26657"  # RPC
-      - "1317:1317"    # REST
-    command: ["simd", "start", "--pruning=nothing"]
-    volumes:
-      - ./cosmos-data:/root/.gaia
-    networks:
-      - aegis-network
-
-  # Solana Devnet
-  solana:
-    image: solana-labs/solana:latest
-    ports:
-      - "8899:8899"  # RPC
-      - "8900:8900"  # RPC HTTPS
-    command: ["solana-test-validator"]
-    networks:
-      - aegis-network
-
-  # Secret Network
-  secret:
-    image: secretnetwork/allnodes:1.16
-    ports:
-      - "26657:26657"
-      - "1317:1317"
-    networks:
-      - aegis-network
-
-  # Frontend
-  frontend:
-    build: ./frontend
-    ports:
-      - "3000:3000"
-    depends_on:
-      - cosmos
-      - solana
-      - secret
-    environment:
-      - NEXT_PUBLIC_COSMOS_RPC=http://cosmos:26657
-      - NEXT_PUBLIC_SOLANA_RPC=http://solana:8899
-      - NEXT_PUBLIC_SECRET_RPC=http://secret:26657
-    networks:
-      - aegis-network
-
-networks:
-  aegis-network:
-    driver: bridge
-```
-
-```bash
-# Start all services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f cosmos solana secret frontend
-
-# Stop all
-docker-compose down
-```
-
-### Method 2: Separate Terminals
-
-**Terminal 1: Cosmos Localnet**
-```bash
-# Start localnet
-cd infra
-./scripts/start-localnet.sh
-
-# Deploy contracts
-cd contracts/cosmos/aegis-rwa
-make deploy-localnet
-```
-
-**Terminal 2: Solana Devnet**
-```bash
-# Start test validator
-solana-test-validator
-
-# Deploy programs
-cd contracts/solana
-anchor build
-anchor deploy
-```
-
-**Terminal 3: Secret Network**
-```bash
-# Connect to testnet
-export SECRET_RPC=https://rpc.testnet.enclave.ky
-
-# Query state
-curl -X POST $SECRET_RPC \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","method":"wasm/contract-state","params":{"contract_addr":"...","query":{"info":{}}},"id":1}'
-```
-
-**Terminal 4: Frontend**
-```bash
-# Start frontend
-cd frontend
-pnpm dev
-```
-
----
-
-## ⚡ Performance Monitoring
-
-### Contract Metrics
-
-```bash
-# Transaction throughput
-cosmd query block | grep 'txs'
-
-# Block time
-cosmd query block | grep 'time'
-
-# Validator count
-cosmd query validators | jq '.validators | length'
-```
-
-### Frontend Metrics
-
-```bash
-# Check bundle size
-pnpm build
-# Analyze bundle
-pnpm analyze
-
-# Performance metrics
-# Open DevTools → Performance tab
-```
-
-### Custom Monitoring Script
-
-```typescript
-// scripts/monitor.ts
-import { AegisSDK } from '../shared/sdk';
-
-async function monitorSystemHealth() {
-  const rwa = new AegisSDK(process.env.RWA_CONTRACT!);
-  
-  const metrics = {
-    timestamp: new Date().toISOString(),
-    tokenSupply: await rwa.queryTokenInfo(),
-    totalBalances: await rwa.queryTotalBalances(),
-    activeProposals: await governance.queryActiveProposals(),
-  };
-  
-  console.log(JSON.stringify(metrics, null, 2));
-  
-  return metrics;
-}
-
-// Run every 5 minutes
-setInterval(monitorSystemHealth, 5 * 60 * 1000);
-```
-
----
-
-## 📝 Next Steps
-
-After running the system:
-
-1. **Verify Deployment**: Check all contract addresses in `.env.deployed`
-2. **Run Tests**: Execute the full test suite
-3. **Monitor State**: Use the verification scripts
-4. **Debug Issues**: Follow the debugging guide
-5. **Analyze Performance**: Review metrics
-
-For more detailed information:
-- [Architecture](./docs/01-ARCHITECTURE.md)
-- [Deployment Guide](./docs/05-DEPLOYMENT.md)
-- [API Reference](./docs/06-API_REFERENCE.md)
+- [README.md](../README.md) - Main project documentation
+- [IMPLEMENTATION_SUMMARY.md](../IMPLEMENTATION_SUMMARY.md) - Implementation details
+- [docs/09-COSMOS_IMPLEMENTATION_AUDIT.md](./09-COSMOS_IMPLEMENTATION_AUDIT.md) - Audit report
+- [docs/10-INTEGRATION_GUIDE.md](./10-INTEGRATION_GUIDE.md) - Integration guide
+- [scripts/verify-system-state.sh](../scripts/verify-system-state.sh) - State verification
 
 ---
 
