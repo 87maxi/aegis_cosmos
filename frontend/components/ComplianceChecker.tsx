@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { Shield, CheckCircle, XCircle, AlertTriangle, Loader2, Sparkles, Lock, UserCheck } from 'lucide-react'
+import { Shield, CheckCircle, XCircle, AlertTriangle, Loader2, Sparkles, Lock, UserCheck, Info } from 'lucide-react'
 import { SectionTitle } from '@/components/SectionTitle'
 
 interface ComplianceResultView {
@@ -71,37 +71,37 @@ export function ComplianceChecker() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'clear':
-        return <CheckCircle className="w-8 h-8 sm:w-12 sm:h-12 text-green-500" />
+        return <CheckCircle className="w-10 h-10 sm:w-12 sm:h-12 text-green-500" />
       case 'pending':
-        return <Loader2 className="w-8 h-8 sm:w-12 sm:h-12 text-yellow-500 animate-spin" />
+        return <Loader2 className="w-10 h-10 sm:w-12 sm:h-12 text-yellow-500 animate-spin" />
       case 'flagged':
-        return <AlertTriangle className="w-8 h-8 sm:w-12 sm:h-12 text-red-500" />
+        return <AlertTriangle className="w-10 h-10 sm:w-12 sm:h-12 text-red-500" />
       case 'error':
-        return <XCircle className="w-8 h-8 sm:w-12 sm:h-12 text-orange-500" />
+        return <XCircle className="w-10 h-10 sm:w-12 sm:h-12 text-orange-500" />
       default:
-        return <Shield className="w-8 h-8 sm:w-12 sm:h-12 text-primary" />
+        return <Shield className="w-10 h-10 sm:w-12 sm:h-12 text-primary" />
     }
   }
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'clear':
-        return 'from-green-500/20 to-green-600/10 border-green-500/30'
+        return 'from-green-500/10 to-green-600/5 border-green-500/30'
       case 'pending':
-        return 'from-yellow-500/20 to-yellow-600/10 border-yellow-500/30'
+        return 'from-yellow-500/10 to-yellow-600/5 border-yellow-500/30'
       case 'flagged':
-        return 'from-red-500/20 to-red-600/10 border-red-500/30'
+        return 'from-red-500/10 to-red-600/5 border-red-500/30'
       case 'error':
-        return 'from-orange-500/20 to-orange-600/10 border-orange-500/30'
+        return 'from-orange-500/10 to-orange-600/5 border-orange-500/30'
       default:
-        return 'from-primary/20 to-primary/10 border-primary/30'
+        return 'from-primary/10 to-primary/5 border-primary/30'
     }
   }
 
   const kycLevelInfo = {
-    basic: { label: 'Basic KYC', icon: <UserCheck className="w-4 h-4" />, desc: 'Minimal verification' },
-    standard: { label: 'Standard KYC', icon: <UserCheck className="w-4 h-4" />, desc: 'Full identity verified' },
-    enhanced: { label: 'Enhanced KYC', icon: <Lock className="w-4 h-4" />, desc: 'Enhanced due diligence' },
+    basic: { label: 'Basic KYC', desc: 'Minimal verification', color: 'text-blue-400' },
+    standard: { label: 'Standard KYC', desc: 'Full identity verified', color: 'text-primary' },
+    enhanced: { label: 'Enhanced KYC', desc: 'Enhanced due diligence', color: 'text-green-400' },
   }
 
   return (
@@ -111,16 +111,16 @@ export function ComplianceChecker() {
       transition={{ duration: 0.5 }}
       className="space-y-6"
     >
-      <SectionTitle 
-        title="KYC/AML Compliance Checker" 
+      <SectionTitle
+        title="KYC/AML Compliance Checker"
         description="Verify identity and screening status for wallet addresses"
         icon="✅"
       />
-      
-      <Card className="glass border-primary/30 overflow-hidden">
-        <CardHeader className="bg-gradient-to-r from-primary/10 via-secondary/10 to-accent/10 py-3 sm:py-4">
-          <CardTitle className="text-lg sm:text-xl font-display font-bold text-gradient flex items-center space-x-1.5 sm:space-x-2">
-            <span>✅</span>
+
+      <Card className="glass-strong border-primary/30 overflow-hidden shadow-depth-2">
+        <CardHeader className="bg-gradient-to-r from-primary/10 via-secondary/10 to-accent/10 py-4">
+          <CardTitle className="text-xl font-display font-bold text-gradient flex items-center space-x-2">
+            <Shield className="w-5 h-5 text-primary" />
             <span>Compliance Checker</span>
           </CardTitle>
         </CardHeader>
@@ -141,11 +141,16 @@ export function ComplianceChecker() {
                     placeholder="0x... or cosmos... or terra..."
                     className="font-mono pr-10"
                     disabled={loading}
+                    aria-label="Wallet address to check"
                   />
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">
                     <Shield className="w-5 h-5 text-muted-foreground" />
                   </div>
                 </div>
+                <p className="text-xs text-muted-foreground flex items-center space-x-1">
+                  <Info className="w-3 h-3" />
+                  <span>Enter a valid wallet address from any supported chain</span>
+                </p>
               </div>
 
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
@@ -153,7 +158,7 @@ export function ComplianceChecker() {
                   onClick={checkCompliance}
                   disabled={loading || !userAddress.trim()}
                   variant="glow"
-                  className="w-full font-display"
+                  className="w-full font-display h-11 text-base"
                 >
                   {loading ? (
                     <>
@@ -193,7 +198,7 @@ export function ComplianceChecker() {
                 >
                   {/* Status Card */}
                   <div className={cn(
-                    "glass rounded-xl border p-4 sm:p-6 mb-4 sm:mb-6",
+                    "glass-strong rounded-xl border p-4 sm:p-6 mb-4 sm:mb-6",
                     getStatusColor(result.status)
                   )}>
                     <div className="flex items-start space-x-3 sm:space-x-4">
@@ -208,17 +213,12 @@ export function ComplianceChecker() {
                             {result.status === 'flagged' && '✗ Compliance Flagged'}
                             {result.status === 'error' && '⚠ Check Failed'}
                           </h3>
-                          <div className="flex items-center space-x-2 sm:space-x-3 text-xs sm:text-sm">
-                            <span className="flex items-center space-x-1 text-muted-foreground">
-                              {kycLevelInfo[result.kycLevel].icon}
-                              <span>{kycLevelInfo[result.kycLevel].label}</span>
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+                            <span className={cn("font-medium", kycLevelInfo[result.kycLevel].color)}>
+                              {kycLevelInfo[result.kycLevel].label}
                             </span>
-                            <span>•</span>
-                            <span className="font-mono">
-                              {result.kycLevel === 'enhanced' && 'Enhanced Due Diligence Applied'}
-                              {result.kycLevel === 'standard' && 'KYC Level 2 Verified'}
-                              {result.kycLevel === 'basic' && 'KYC Level 1 Verified'}
-                            </span>
+                            <span className="text-muted-foreground">•</span>
+                            <span className="text-muted-foreground">{kycLevelInfo[result.kycLevel].desc}</span>
                           </div>
                         </div>
 
@@ -235,7 +235,7 @@ export function ComplianceChecker() {
                               {result.amlScore}/100
                             </span>
                           </div>
-                          <div className="w-full bg-muted rounded-full h-2 sm:h-3 overflow-hidden">
+                          <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
                             <motion.div
                               className={cn(
                                 "h-full rounded-full",
@@ -266,7 +266,7 @@ export function ComplianceChecker() {
                         <motion.div
                           key={index}
                           className={cn(
-                            "glass rounded-lg p-3 sm:p-4 border flex items-start space-x-2 sm:space-x-3",
+                            "glass-strong rounded-lg p-3 sm:p-4 border flex items-start space-x-2 sm:space-x-3",
                             check.status === 'pass' && "border-green-500/30 bg-green-500/5",
                             check.status === 'fail' && "border-red-500/30 bg-red-500/5",
                             check.status === 'pending' && "border-yellow-500/30 bg-yellow-500/5",
@@ -274,7 +274,7 @@ export function ComplianceChecker() {
                           )}
                           initial={{ opacity: 0, x: -20 }}
                           animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: index * 0.1 }}
+                          transition={{ delay: index * 0.05 }}
                         >
                           <div className="flex-shrink-0 mt-0.5">
                             {check.status === 'pass' && <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-500" />}

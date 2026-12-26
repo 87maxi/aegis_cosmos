@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { useState, useEffect } from 'react'
 
 /**
- * ChainSelector - Cyberpunk Web3 Network Selector
+ * ChainSelector - Dark Astral Theme
  * Muestra todas las wallets disponibles para cada cadena
  */
 export function ChainSelector() {
@@ -79,14 +79,19 @@ export function ChainSelector() {
 
   return (
     <motion.div
-      className="glass rounded-xl p-4 sm:p-5 border border-primary/30 shadow-lg"
+      className="glass-strong rounded-xl p-4 sm:p-5 border border-primary/30 shadow-depth-2"
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.3 }}
     >
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-border/50">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
         <h3 className="text-lg font-display font-bold text-white flex items-center space-x-2">
-          <span className="text-2xl">🌐</span>
+          <motion.span
+            animate={{ rotate: [0, 10, -10, 0] }}
+            transition={{ duration: 3, repeat: Infinity }}
+          >
+            🌐
+          </motion.span>
           <span>Network Selection</span>
         </h3>
         {wallet.isConnected && (
@@ -96,6 +101,7 @@ export function ChainSelector() {
               variant="destructive"
               size="sm"
               className="text-xs h-8 px-3"
+              aria-label="Disconnect from current network"
             >
               Disconnect
             </Button>
@@ -116,11 +122,14 @@ export function ChainSelector() {
             className={cn(
               "w-full p-1.5 sm:p-2 sm:p-3 rounded-lg border-2 transition-all duration-300 relative overflow-hidden",
               "group",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               activeChain === chain.id
-                ? "bg-primary/10 border-primary glow-primary animate-pulse-glow"
-                : "bg-background/50 border-border hover:border-primary/50"
+                ? "bg-primary/10 border-primary/50 shadow-depth-1"
+                : "bg-background/50 border-white/10 hover:border-primary/40 hover:bg-primary/5"
             )}
             style={{ opacity: chain.disabled ? 0.4 : 1 }}
+            aria-selected={activeChain === chain.id}
+            role="button"
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.1 }}
@@ -143,7 +152,7 @@ export function ChainSelector() {
                   className={cn(
                     "w-12 h-12 rounded-lg flex items-center justify-center text-2xl font-display font-bold transition-all duration-300",
                     activeChain === chain.id
-                      ? "bg-gradient-to-br from-primary to-secondary text-primary-foreground glow-primary"
+                      ? "bg-gradient-to-br from-primary via-secondary to-accent text-primary-foreground glow-primary shadow-depth-1"
                       : "bg-background/80 text-muted-foreground group-hover:bg-accent/20 group-hover:text-accent-foreground"
                   )}
                   animate={activeChain === chain.id ? { scale: [1, 1.1, 1] } : {}}
@@ -174,7 +183,11 @@ export function ChainSelector() {
                     initial={{ opacity: 0, scale: 0 }}
                     animate={{ opacity: 1, scale: 1 }}
                   >
-                    <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse" />
+                    <motion.div
+                      className="w-2.5 h-2.5 rounded-full bg-green-500"
+                      animate={{ opacity: [0.5, 1, 0.5] }}
+                      transition={{ duration: 1.5, repeat: Infinity }}
+                    />
                     <span className="text-sm text-green-500 font-medium">Connected</span>
                   </motion.div>
                 )}
@@ -201,7 +214,7 @@ export function ChainSelector() {
             <div className="flex items-center space-x-3">
               <span className="text-2xl">{filteredWallets[0]?.icon || '✅'}</span>
               <div className="flex-1">
-                <p className="text-sm font-semibold text-green-500">Wallet Conectada</p>
+                <p className="text-sm font-semibold text-green-500">Wallet Connected</p>
                 <p className="text-xs text-muted-foreground font-mono">
                   {filteredWallets[0]?.name || 'Unknown'}
                 </p>
@@ -223,8 +236,9 @@ export function ChainSelector() {
                   className={cn(
                     "w-full p-2.5 rounded-lg border-2 transition-all duration-200 flex items-center space-x-3",
                     "hover:border-primary/50 hover:bg-primary/5",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                     walletOption.installed
-                      ? "bg-background/30 border-border/50"
+                      ? "bg-background/30 border-white/10 hover:border-primary/50 cursor-pointer"
                       : "bg-red-500/10 border-red-500/30 cursor-not-allowed opacity-50"
                   )}
                   disabled={!walletOption.installed}
@@ -233,6 +247,7 @@ export function ChainSelector() {
                   transition={{ delay: index * 0.05 }}
                   whileHover={!walletOption.installed ? {} : { scale: 1.02 }}
                   whileTap={!walletOption.installed ? {} : { scale: 0.98 }}
+                  aria-label={`Connect to ${walletOption.name} wallet`}
                 >
                   <span className="text-2xl">{walletOption.icon}</span>
                   <div className="flex-1 text-left">
