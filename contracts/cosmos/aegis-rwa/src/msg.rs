@@ -83,6 +83,26 @@ pub enum ExecuteMsg {
         kyc_proof: Option<String>,
         /// Proof de AML
         aml_proof: Option<String>,
+        /// Expiry en segundos para KYC (None = nunca expira)
+        kyc_expiry_seconds: Option<u64>,
+        /// Expiry en segundos para AML (None = nunca expira)
+        aml_expiry_seconds: Option<u64>,
+    },
+    /// Actualizar status de compliance
+    UpdateCompliance {
+        /// Dirección a actualizar
+        address: String,
+        /// Nuevo status KYC (None = no cambiar)
+        kyc_verified: Option<bool>,
+        /// Nuevo status AML (None = no cambiar)
+        aml_verified: Option<bool>,
+    },
+    /// Revocar verificación específica
+    RevokeCompliance {
+        /// Dirección a revocar
+        address: String,
+        /// Tipo de verificación a revocar
+        verification_type: String, // "kyc" o "aml"
     },
     /// Approve a spender to access `amount` tokens (CW20-Baseline)
     /// Autoriza a un spender para acceder a `amount` tokens

@@ -29,6 +29,10 @@ pub struct Config {
     pub token_uri: Option<String>,
     /// Cap opcional de mint (None = unlimited)
     pub mint_cap: Option<Uint128>,
+    /// TTL para KYC en segundos (None = nunca expira)
+    pub kyc_ttl_seconds: Option<u64>,
+    /// TTL para AML en segundos (None = nunca expira)
+    pub aml_ttl_seconds: Option<u64>,
 }
 
 /// Estado de compliance de una dirección
@@ -46,6 +50,10 @@ pub struct ComplianceStatus {
     pub kyc_proof_hash: Option<String>,
     /// Proof hash de AML
     pub aml_proof_hash: Option<String>,
+    /// Expiry para KYC (None = nunca expira)
+    pub kyc_expiry: Option<u64>,
+    /// Expiry para AML (None = nunca expira)
+    pub aml_expiry: Option<u64>,
 }
 
 impl ComplianceStatus {
@@ -72,6 +80,8 @@ impl ComplianceStatus {
             last_verified_at: None,
             kyc_proof_hash: None,
             aml_proof_hash: None,
+            kyc_expiry: None,
+            aml_expiry: None,
         }
     }
 }

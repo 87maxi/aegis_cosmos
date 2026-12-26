@@ -55,6 +55,10 @@ pub enum ContractError {
     /// No autorizado
     #[error("No autorizado: {0}")]
     Unauthorized(String),
+
+    /// Status invalido
+    #[error("Status invalido: {0}")]
+    InvalidStatus(String),
 }
 
 /// Result type alias

@@ -53,6 +53,8 @@ pub fn instantiate(
             description,
             token_uri,
             mint_cap: msg.mint_cap,
+            kyc_ttl_seconds: Some(365 * 24 * 60 * 60), // 1 year default
+            aml_ttl_seconds: Some(365 * 24 * 60 * 60), // 1 year default
         },
     )?;
 
@@ -107,7 +109,15 @@ pub fn execute(
             address,
             kyc_proof,
             aml_proof,
-        } => execute_verify_compliance(deps, env, info, address, kyc_proof, aml_proof),
+            kyc_expiry_seconds,
+            aml_expiry_seconds,
+        } => execute_verify_compliance(deps, env, info, address, kyc_proof, aml_proof, kyc_expiry_seconds, aml_expiry_seconds),
+        ExecuteMsg::UpdateCompliance { address, kyc_verified, aml_verified } => {
+            execute_update_compliance(deps, env, info, address, kyc_verified, aml_verified)
+        }
+        ExecuteMsg::RevokeCompliance { address, verification_type } => {
+            execute_revoke_compliance(deps, env, info, address, verification_type)
+        }
         // Allowance operations (CW20-Baseline)
         ExecuteMsg::Approve { spender, amount, expires } => {
             execute_approve(deps, env, info.sender, spender, amount, expires)
@@ -132,25 +142,25 @@ pub fn execute(
 /// Verifica compliance (KYC/AML) antes de permitir la transferencia.
 ///
 /// # Requirements
-/// - Sender must have KYC and AML verified
+/// - Sender must have KYC and AML verified and not expired
 /// - Contract must not be paused
 /// - Sender must have sufficient balance
 ///
 /// # Requisitos
-/// - Sender debe tener KYC y AML verificados
+/// - Sender debe tener KYC y AML verificados y no expirados
 /// - Contrato no debe estar pausado
 /// - Sender debe tener balance suficiente
 ///
 /// # Arguments
 /// * `deps` - Storage context
-/// * `_env` - Blockchain environment (not used in transfer)
+/// * `env` - Blockchain environment (for expiry check)
 /// * `sender` - Token sender address
 /// * `recipient` - Token recipient address (must be valid)
 /// * `amount` - Amount of tokens to transfer
 ///
 /// # Returns
 /// * `Ok(Response)` - Success with transfer attributes
-/// * `Err(ContractError)` - Failure (paused, non-compliant, insufficient balance, etc.)
+/// * `Err(ContractError)` - Failure (paused, non-compliant, expired, insufficient balance, etc.)
 ///
 /// # Compliance
 /// This function enforces RWA compliance requirements. Only verified addresses
@@ -159,7 +169,7 @@ pub fn execute(
 /// pueden transferir tokens, asegurando cumplimiento regulatorio para activos del mundo real.
 fn execute_transfer(
     deps: DepsMut,
-    _env: Env,
+    env: Env,
     sender: cosmwasm_std::Addr,
     recipient: String,
     amount: Uint128,
@@ -173,10 +183,26 @@ fn execute_transfer(
     // Validate recipient address
     let recipient_addr = deps.api.addr_validate(&recipient)?;
 
-    // Check compliance for transfer
+    // Check compliance for transfer (with expiry check)
     let compliance_status = COMPLIANCE_STATUS
         .may_load(deps.storage, sender.clone())?
         .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(sender.as_ref()));
+
+    let current_time = env.block.time.seconds();
+
+    // Check KYC expiry
+    if let Some(kyc_expiry) = compliance_status.kyc_expiry {
+        if kyc_expiry > 0 && current_time >= kyc_expiry {
+            return Err(ContractError::ComplianceNotVerified);
+        }
+    }
+
+    // Check AML expiry
+    if let Some(aml_expiry) = compliance_status.aml_expiry {
+        if aml_expiry > 0 && current_time >= aml_expiry {
+            return Err(ContractError::ComplianceNotVerified);
+        }
+    }
 
     // Check if sender has compliance
     if !compliance_status.kyc_verified || !compliance_status.aml_verified {
@@ -240,13 +266,28 @@ fn execute_send(
     // Validate contract address
     let contract_addr = deps.api.addr_validate(&contract)?;
 
-    // Check compliance for sender
+    // Check compliance for sender with expiry validation
     let compliance_status = COMPLIANCE_STATUS
         .may_load(deps.storage, info.sender.clone())?
         .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(info.sender.as_ref()));
 
     if !compliance_status.kyc_verified || !compliance_status.aml_verified {
         return Err(ContractError::ComplianceNotVerified);
+    }
+
+    // Check KYC expiry
+    let current_time = env.block.time.seconds();
+    if let Some(kyc_expiry) = compliance_status.kyc_expiry {
+        if kyc_expiry > 0 && current_time >= kyc_expiry {
+            return Err(ContractError::ComplianceNotVerified);
+        }
+    }
+
+    // Check AML expiry
+    if let Some(aml_expiry) = compliance_status.aml_expiry {
+        if aml_expiry > 0 && current_time >= aml_expiry {
+            return Err(ContractError::ComplianceNotVerified);
+        }
     }
 
     // Load sender balance
@@ -312,7 +353,7 @@ fn execute_send(
 /// controlada por gobernanza y requisitos de cumplimiento.
 fn execute_mint(
     deps: DepsMut,
-    _env: Env,
+    env: Env,
     info: MessageInfo,
     recipient: String,
     amount: Uint128,
@@ -326,13 +367,28 @@ fn execute_mint(
     // Validate recipient
     let recipient_addr = deps.api.addr_validate(&recipient)?;
 
-    // Check compliance for mint - MUST have KYC/AML verified
+    // Check compliance for mint with expiry validation - admin MUST have KYC/AML verified
     let compliance_status = COMPLIANCE_STATUS
         .may_load(deps.storage, info.sender.clone())?
         .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(info.sender.as_ref()));
 
     if !compliance_status.kyc_verified || !compliance_status.aml_verified {
         return Err(ContractError::ComplianceNotVerified);
+    }
+
+    // Check KYC expiry for admin
+    let current_time = env.block.time.seconds();
+    if let Some(kyc_expiry) = compliance_status.kyc_expiry {
+        if kyc_expiry > 0 && current_time >= kyc_expiry {
+            return Err(ContractError::ComplianceNotVerified);
+        }
+    }
+
+    // Check AML expiry for admin
+    if let Some(aml_expiry) = compliance_status.aml_expiry {
+        if aml_expiry > 0 && current_time >= aml_expiry {
+            return Err(ContractError::ComplianceNotVerified);
+        }
     }
 
     // Check mint cap if set
@@ -626,8 +682,11 @@ fn execute_verify_compliance(
     address: String,
     kyc_proof: Option<String>,
     aml_proof: Option<String>,
+    kyc_expiry_seconds: Option<u64>,
+    aml_expiry_seconds: Option<u64>,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let current_time = env.block.time.seconds();
 
     // Only compliance_admin can verify compliance
     if info.sender != config.compliance_admin {
@@ -637,14 +696,20 @@ fn execute_verify_compliance(
     // Validate address
     let addr = deps.api.addr_validate(&address)?;
 
+    // Calculate expiry times
+    let kyc_expiry = kyc_expiry_seconds.map(|s| current_time + s);
+    let aml_expiry = aml_expiry_seconds.map(|s| current_time + s);
+
     // Store compliance status
     let compliance = crate::state::ComplianceStatus {
         address: address.clone(),
         kyc_verified: kyc_proof.is_some(),
         aml_verified: aml_proof.is_some(),
-        last_verified_at: Some(env.block.time.seconds()),
+        last_verified_at: Some(current_time),
         kyc_proof_hash: kyc_proof,
         aml_proof_hash: aml_proof,
+        kyc_expiry,
+        aml_expiry,
     };
 
     COMPLIANCE_STATUS.save(deps.storage, addr, &compliance)?;
@@ -653,7 +718,110 @@ fn execute_verify_compliance(
         .add_attribute("action", "verify_compliance")
         .add_attribute("address", address.clone())
         .add_attribute("kyc_verified", compliance.kyc_verified.to_string())
+        .add_attribute("aml_verified", compliance.aml_verified.to_string())
+        .add_attribute("kyc_expiry", compliance.kyc_expiry.unwrap_or(0).to_string())
+        .add_attribute("aml_expiry", compliance.aml_expiry.unwrap_or(0).to_string()))
+}
+
+/// Execute update compliance - Update KYC/AML status partially
+/// Ejecutar update compliance - Actualizar estado KYC/AML parcialmente
+
+pub fn execute_update_compliance(
+    deps: DepsMut,
+    env: Env,
+    info: MessageInfo,
+    address: String,
+    kyc_verified: Option<bool>,
+    aml_verified: Option<bool>,
+) -> Result<Response, ContractError> {
+    let config = CONFIG.load(deps.storage)?;
+    let current_time = env.block.time.seconds();
+
+    // Only compliance_admin can update compliance
+    if info.sender != config.compliance_admin {
+        return Err(ContractError::Unauthorized("Unauthorized".to_string()));
+    }
+
+    // Validate address
+    let addr = deps.api.addr_validate(&address)?;
+
+    // Load existing compliance status
+    let mut compliance = COMPLIANCE_STATUS
+        .may_load(deps.storage, addr.clone())?
+        .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(&address));
+
+    // Update fields if provided
+    if let Some(kyc) = kyc_verified {
+        compliance.kyc_verified = kyc;
+        compliance.kyc_proof_hash = None; // Clear proof hash on manual update
+    }
+    if let Some(aml) = aml_verified {
+        compliance.aml_verified = aml;
+        compliance.aml_proof_hash = None; // Clear proof hash on manual update
+    }
+
+    // Update timestamp
+    compliance.last_verified_at = Some(current_time);
+
+    COMPLIANCE_STATUS.save(deps.storage, addr, &compliance)?;
+
+    Ok(Response::new()
+        .add_attribute("action", "update_compliance")
+        .add_attribute("address", address)
+        .add_attribute("kyc_verified", compliance.kyc_verified.to_string())
         .add_attribute("aml_verified", compliance.aml_verified.to_string()))
+}
+
+/// Execute revoke compliance - Revoke specific verification type
+/// Ejecutar revoke compliance - Revocar verificación específica
+
+pub fn execute_revoke_compliance(
+    deps: DepsMut,
+    _env: Env,
+    info: MessageInfo,
+    address: String,
+    verification_type: String,
+) -> Result<Response, ContractError> {
+    let config = CONFIG.load(deps.storage)?;
+
+    // Only compliance_admin can revoke
+    if info.sender != config.compliance_admin {
+        return Err(ContractError::Unauthorized("Unauthorized".to_string()));
+    }
+
+    // Validate address
+    let addr = deps.api.addr_validate(&address)?;
+
+    // Load existing compliance status
+    let mut compliance = COMPLIANCE_STATUS
+        .may_load(deps.storage, addr.clone())?
+        .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(&address));
+
+    // Revoke based on type
+    match verification_type.as_str() {
+        "kyc" => {
+            compliance.kyc_verified = false;
+            compliance.kyc_proof_hash = None;
+            compliance.kyc_expiry = None;
+        }
+        "aml" => {
+            compliance.aml_verified = false;
+            compliance.aml_proof_hash = None;
+            compliance.aml_expiry = None;
+        }
+        _ => {
+            return Err(ContractError::InvalidStatus(
+                "verification_type must be 'kyc' or 'aml'".to_string(),
+            ));
+        }
+    }
+
+    COMPLIANCE_STATUS.save(deps.storage, addr, &compliance)?;
+
+    Ok(Response::new()
+        .add_attribute("action", "revoke_compliance")
+        .add_attribute("address", address)
+        .add_attribute("type", verification_type))
 }
 
 /// Query handler
@@ -936,7 +1104,7 @@ fn query_kyc_config(deps: Deps) -> StdResult<Binary> {
 /// - Automated payment systems
 fn execute_approve(
     deps: DepsMut,
-    env: Env,
+    _env: Env,
     sender: cosmwasm_std::Addr,
     spender: String,
     amount: Uint128,
@@ -982,7 +1150,7 @@ fn execute_approve(
 /// * `Err(ContractError)` - Invalid spender address
 fn execute_increase_allowance(
     deps: DepsMut,
-    env: Env,
+    _env: Env,
     sender: cosmwasm_std::Addr,
     spender: String,
     amount: Uint128,
