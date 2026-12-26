@@ -231,3 +231,10 @@ pub struct MinterResponse {
     /// Cap opcional de mint (None = unlimited)
     pub cap: Option<Uint128>,
 }
+
+/// Message de migración (CW20-Baseline compatible)
+#[cw_serde]
+pub struct MigrateMsg {
+    /// Nueva versión del contrato
+    pub new_version: String,
+}
