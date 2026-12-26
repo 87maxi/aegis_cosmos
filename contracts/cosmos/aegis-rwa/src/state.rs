@@ -57,21 +57,15 @@ pub struct ComplianceStatus {
 }
 
 impl ComplianceStatus {
-    /// Crear default ComplianceStatus para una dirección
+    /// Create default ComplianceStatus for an address
     ///
-    /// Esto evita duplicación de código al crear defaults para addresses.
-    ///
-    /// **Spanish:** Crea una nueva instancia de ComplianceStatus sin verificaciones iniciales,
-    /// útil para inicializar nuevos usuarios en el sistema de compliance.
+    /// This avoids code duplication when creating defaults for addresses.
     ///
     /// # Arguments
-    /// * `address` - Address de la dirección
+    /// * `address` - Address string
     ///
     /// # Returns
-    /// * `ComplianceStatus` - Instancia inicializada sin verificaciones (kyc_verified: false, aml_verified: false)
-    ///
-    /// **Spanish Use Case:** Llamar desde `update_compliance_status` para crear un nuevo registro
-    /// cuando una dirección no tiene estado de compliance registrado.
+    /// * `ComplianceStatus` - Instance initialized without verifications
     pub fn default_for(address: &str) -> Self {
         Self {
             address: address.to_string(),

@@ -48,10 +48,9 @@ pub type SigningKeyWrapper = SigningKey;
 /// Generar nuevo par de claves Ed25519
 pub fn generate_keypair() -> (SigningKeyWrapper, [u8; 32]) {
     let mut rng = rand::thread_rng();
-    let rng_seed: [u8; 64] = core::array::from_fn(|_| rng.gen());
-    let keypair = SigningKey::from_keypair_bytes(&rng_seed).expect("Failed to generate keypair");
-    let secret_bytes = keypair.to_bytes();
-    (keypair, secret_bytes)
+    let secret_bytes: [u8; 32] = core::array::from_fn(|_| rng.gen());
+    let signing_key = SigningKey::from_bytes(&secret_bytes);
+    (signing_key, secret_bytes)
 }
 
 /// Crear SigningKey desde secret key bytes
@@ -59,11 +58,10 @@ pub fn keypair_from_bytes(bytes: &[u8]) -> Result<SigningKeyWrapper, CryptoError
     if bytes.len() != 32 {
         return Err(CryptoError::InvalidKey("Key must be 32 bytes".to_string()));
     }
-    let mut seed = [0u8; 64];
-    seed[0..32].copy_from_slice(bytes);
-    let keypair = SigningKey::from_keypair_bytes(&seed)
-        .map_err(|e| CryptoError::InvalidKey(format!("Failed to create signing key: {}", e)))?;
-    Ok(keypair)
+    let mut seed_bytes = [0u8; 32];
+    seed_bytes.copy_from_slice(bytes);
+    let signing_key = SigningKey::from_bytes(&seed_bytes);
+    Ok(signing_key)
 }
 
 /// Firmar mensaje con Ed25519

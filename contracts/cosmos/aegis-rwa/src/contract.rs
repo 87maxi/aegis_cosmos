@@ -1,6 +1,6 @@
-//! # Contract implementation para AEGIS RWA
+//! # AEGIS RWA Token Contract
 //!
-//! Implementación principal del contrato CW20 extendido
+//! CW20 token implementation for Real World Assets with compliance enforcement
 
 use cosmwasm_std::{
     entry_point, to_json_binary, Binary, Deps, DepsMut, Env, MessageInfo, Response,
@@ -12,15 +12,13 @@ use crate::error::ContractError;
 use crate::msg::{ExecuteMsg, InfoResponse, InstantiateMsg, KycConfigResponse, QueryMsg};
 use crate::state::{ALLOWANCES, BALANCES, COMPLIANCE_STATUS, CONFIG, PAUSED};
 
-// Version del contrato
 const CONTRACT_NAME: &str = "aegis-rwa";
 const CONTRACT_VERSION: &str = "0.1.0";
 
-// Constantes de configuración
-const DEFAULT_KYC_TTL_SECONDS: u64 = 365 * 24 * 60 * 60; // 1 year
-const DEFAULT_AML_TTL_SECONDS: u64 = 365 * 24 * 60 * 60; // 1 year
+// Compliance expiry: 1 year
+const DEFAULT_KYC_TTL_SECONDS: u64 = 365 * 24 * 60 * 60;
+const DEFAULT_AML_TTL_SECONDS: u64 = 365 * 24 * 60 * 60;
 
-/// Entry point para instantiating el contrato
 #[entry_point]
 pub fn instantiate(
     deps: DepsMut,
@@ -28,26 +26,19 @@ pub fn instantiate(
     _info: MessageInfo,
     msg: InstantiateMsg,
 ) -> Result<Response, ContractError> {
-    // Validar address del admin
     let admin = deps.api.addr_validate(&msg.admin)?;
-
-    // Validar address del compliance admin
     let compliance_admin = deps.api.addr_validate(&msg.compliance_admin)?;
-
-    // Validar address del holder
     let holder = deps.api.addr_validate(&msg.holder)?;
 
-    // Validar porcentaje de KYC
     if msg.kyc_locked_percentage > 100 {
         return Err(ContractError::InvalidAmount(
             "KYC locked percentage must be between 0 and 100".to_string(),
         ));
     }
 
-    // Configurar el contrato
     let description = msg.description.clone().unwrap_or_default();
     let token_uri = msg.token_uri.clone();
-    
+
     CONFIG.save(
         deps.storage,
         &crate::state::Config {
@@ -66,13 +57,8 @@ pub fn instantiate(
         },
     )?;
 
-    // Registrar balance inicial usando Addr validado
     BALANCES.save(deps.storage, holder.clone(), &msg.initial_supply)?;
-
-    // Marcar como no pausado
     PAUSED.save(deps.storage, &false)?;
-
-    // Guardar versión del contrato
     set_contract_version(deps.storage, CONTRACT_NAME, CONTRACT_VERSION)?;
 
     Ok(Response::new()
@@ -90,7 +76,6 @@ pub fn instantiate(
         ))
 }
 
-/// Entry point para ejecutar messages del contrato
 #[entry_point]
 pub fn execute(
     deps: DepsMut,
@@ -142,39 +127,6 @@ pub fn execute(
     }
 }
 
-/// Execute transfer / Ejecutar transferencia
-///
-/// Transfers tokens from sender to recipient.
-/// Verifies compliance (KYC/AML) before allowing transfer.
-/// Transfiere tokens de sender a recipient.
-/// Verifica compliance (KYC/AML) antes de permitir la transferencia.
-///
-/// # Requirements
-/// - Sender must have KYC and AML verified and not expired
-/// - Contract must not be paused
-/// - Sender must have sufficient balance
-///
-/// # Requisitos
-/// - Sender debe tener KYC y AML verificados y no expirados
-/// - Contrato no debe estar pausado
-/// - Sender debe tener balance suficiente
-///
-/// # Arguments
-/// * `deps` - Storage context
-/// * `env` - Blockchain environment (for expiry check)
-/// * `sender` - Token sender address
-/// * `recipient` - Token recipient address (must be valid)
-/// * `amount` - Amount of tokens to transfer
-///
-/// # Returns
-/// * `Ok(Response)` - Success with transfer attributes
-/// * `Err(ContractError)` - Failure (paused, non-compliant, expired, insufficient balance, etc.)
-///
-/// # Compliance
-/// This function enforces RWA compliance requirements. Only verified addresses
-/// can transfer tokens, ensuring regulatory compliance for real-world assets.
-/// Esta función impone requisitos de cumplimiento RWA. Solo direcciones verificadas
-/// pueden transferir tokens, asegurando cumplimiento regulatorio para activos del mundo real.
 fn execute_transfer(
     deps: DepsMut,
     env: Env,
@@ -182,67 +134,49 @@ fn execute_transfer(
     recipient: String,
     amount: Uint128,
 ) -> Result<Response, ContractError> {
-    // Check if contract is paused
-    let is_paused = PAUSED.load(deps.storage)?;
-    if is_paused {
+    if PAUSED.load(deps.storage)? {
         return Err(ContractError::Paused);
     }
 
-    // Validate recipient address
     let recipient_addr = deps.api.addr_validate(&recipient)?;
 
-    // Check compliance for transfer (with expiry check)
     let compliance_status = COMPLIANCE_STATUS
         .may_load(deps.storage, sender.clone())?
         .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(sender.as_ref()));
 
     let current_time = env.block.time.seconds();
-
-    // Check KYC expiry
     if let Some(kyc_expiry) = compliance_status.kyc_expiry {
         if kyc_expiry > 0 && current_time >= kyc_expiry {
             return Err(ContractError::ComplianceNotVerified);
         }
     }
-
-    // Check AML expiry
     if let Some(aml_expiry) = compliance_status.aml_expiry {
         if aml_expiry > 0 && current_time >= aml_expiry {
             return Err(ContractError::ComplianceNotVerified);
         }
     }
 
-    // Check if sender has compliance
     if !compliance_status.kyc_verified || !compliance_status.aml_verified {
         return Err(ContractError::ComplianceNotVerified);
     }
 
-    // Load sender balance
     let mut sender_balance = BALANCES
         .load(deps.storage, sender.clone())
         .map_err(|_| ContractError::StateNotFound("sender balance".to_string()))?;
 
-    // Check sufficient balance
     if amount > sender_balance {
-        return Err(ContractError::InvalidAmount(
-            "Insufficient balance".to_string(),
-        ));
+        return Err(ContractError::InvalidAmount("Insufficient balance".to_string()));
     }
 
-    // Deduct from sender
     sender_balance -= amount;
     BALANCES.save(deps.storage, sender.clone(), &sender_balance)?;
 
-    // Load or initialize recipient balance
     let mut recipient_balance = BALANCES
         .load(deps.storage, recipient_addr.clone())
         .unwrap_or_else(|_| Uint128::new(0));
 
     recipient_balance += amount;
     BALANCES.save(deps.storage, recipient_addr.clone(), &recipient_balance)?;
-
-    // NOTE: Transfer does NOT change total_supply - only mint/burn operations do
-    // This was a critical bug where total_supply was incorrectly reduced during transfers
 
     Ok(Response::new()
         .add_attribute("action", "transfer")
@@ -251,12 +185,6 @@ fn execute_transfer(
         .add_attribute("amount", amount.to_string()))
 }
 
-/// Execute send to contract
-///
-/// Sends tokens to another contract with optional message payload.
-/// Validates sender balance, compliance, and contract existence.
-/// This is a simplified CW20 Send implementation that transfers tokens
-/// directly to the contract address.
 fn execute_send(
     deps: DepsMut,
     env: Env,
@@ -265,16 +193,12 @@ fn execute_send(
     amount: Uint128,
     _msg: Option<Binary>,
 ) -> Result<Response, ContractError> {
-    // Check if contract is paused
-    let is_paused = PAUSED.load(deps.storage)?;
-    if is_paused {
+    if PAUSED.load(deps.storage)? {
         return Err(ContractError::Paused);
     }
 
-    // Validate contract address
     let contract_addr = deps.api.addr_validate(&contract)?;
 
-    // Check compliance for sender with expiry validation
     let compliance_status = COMPLIANCE_STATUS
         .may_load(deps.storage, info.sender.clone())?
         .unwrap_or_else(|| crate::state::ComplianceStatus::default_for(info.sender.as_ref()));
@@ -283,38 +207,29 @@ fn execute_send(
         return Err(ContractError::ComplianceNotVerified);
     }
 
-    // Check KYC expiry
     let current_time = env.block.time.seconds();
     if let Some(kyc_expiry) = compliance_status.kyc_expiry {
         if kyc_expiry > 0 && current_time >= kyc_expiry {
             return Err(ContractError::ComplianceNotVerified);
         }
     }
-
-    // Check AML expiry
     if let Some(aml_expiry) = compliance_status.aml_expiry {
         if aml_expiry > 0 && current_time >= aml_expiry {
             return Err(ContractError::ComplianceNotVerified);
         }
     }
 
-    // Load sender balance
     let mut sender_balance = BALANCES
         .load(deps.storage, info.sender.clone())
         .map_err(|_| ContractError::StateNotFound("sender balance".to_string()))?;
 
-    // Check sufficient balance
     if amount > sender_balance {
-        return Err(ContractError::InvalidAmount(
-            "Insufficient balance".to_string(),
-        ));
+        return Err(ContractError::InvalidAmount("Insufficient balance".to_string()));
     }
 
-    // Deduct from sender
     sender_balance -= amount;
     BALANCES.save(deps.storage, info.sender.clone(), &sender_balance)?;
 
-    // Load or initialize recipient balance
     let mut recipient_balance = BALANCES
         .load(deps.storage, contract_addr.clone())
         .unwrap_or_else(|_| Uint128::new(0));
@@ -322,43 +237,14 @@ fn execute_send(
     recipient_balance += amount;
     BALANCES.save(deps.storage, contract_addr.clone(), &recipient_balance)?;
 
-    // NOTE: Send does NOT change total_supply - only mint/burn operations do
-    // This was a critical bug where total_supply was incorrectly reduced during sends
-
-    // Prepare response
-    let response = Response::new()
+    Ok(Response::new()
         .add_attribute("action", "send")
         .add_attribute("from", info.sender.to_string())
         .add_attribute("to", contract)
         .add_attribute("amount", amount.to_string())
-        .add_attribute("timestamp", env.block.time.seconds().to_string());
-
-    Ok(response)
+        .add_attribute("timestamp", env.block.time.seconds().to_string()))
 }
 
-/// Execute mint / Ejecutar acuñación
-///
-/// Mints new tokens and sends them to recipient.
-/// Only admin can mint. Requires KYC/AML compliance.
-/// Acuña nuevos tokens y los envía a recipient.
-/// Solo admin puede acuñar. Requiere compliance KYC/AML.
-///
-/// # Arguments
-/// * `deps` - Storage context
-/// * `_env` - Blockchain environment
-/// * `info` - Message info (must be admin)
-/// * `recipient` - Address to receive minted tokens
-/// * `amount` - Amount of tokens to mint
-///
-/// # Returns
-/// * `Ok(Response)` - Success with mint attributes
-/// * `Err(ContractError)` - Failure (not admin, non-compliant, etc.)
-///
-/// # Security
-/// Only admin address can mint tokens. This is a privileged operation
-/// controlled by governance and compliance requirements.
-/// Solo la dirección admin puede acuñar tokens. Esta es una operación privilegiada
-/// controlada por gobernanza y requisitos de cumplimiento.
 fn execute_mint(
     deps: DepsMut,
     env: Env,
@@ -439,44 +325,6 @@ fn execute_mint(
         .add_attribute("compliance_verified", "true"))
 }
 
-/// Execute burn tokens from sender balance.
-/// Quemar tokens del balance del sender - reduce el total supply del token.
-///
-/// **Spanish:** Función para quemar tokens reduciendo el suministro total.
-/// Requiere balance suficiente pero NO verifica compliance (quemar es irreversíble).
-///
-/// # Requirements
-/// - Sender must have sufficient balance
-/// - Contract operation not blocked by state
-///
-/// # Requisitos
-/// - Sender debe tener balance suficiente
-/// - Operación no bloqueada por estado del contrato
-///
-/// # Arguments
-/// * `deps` - Storage context
-/// * `_env` - Blockchain environment
-/// * `sender` - Address de quemador de tokens
-/// * `amount` - Amount de tokens a quemar
-///
-/// # Returns
-/// * `Ok(Response)` - Success with burn attributes (action, from, amount)
-/// * `Err(ContractError)` - Insufficient balance or state not found
-///
-/// # Security Notes
-/// Burns permanently reduce token supply. This should only be used for:
-/// - Token redemptions (RWA backet redemption)
-/// - Error corrections
-/// - Supply management by authorized parties
-///
-/// **Spanish:** Las quemas reducen permanentemente el supply. Usar solo para:
-/// - Redenciones de tokens (redemption de RWA backet)
-/// - Correcciones de errores
-/// - Gestión de supply por partes autorizadas
-///
-/// # Spanish Use Case
-/// - Redención de tokens (token redemption por RWA)
-/// - Corrección de mint excesivo (burn de diferencia)
 fn execute_burn(
     deps: DepsMut,
     _env: Env,
@@ -511,18 +359,13 @@ fn execute_burn(
 }
 
 /// Execute pause/unpause contract operations.
-/// Pausar/despausear operaciones del contrato.
 ///
-/// **Spanish:** Función administrativa para pausar todas las operaciones del contrato
-/// en caso de emergencia o mantenimiento. Solo admin puede ejecutar.
+/// Administrative function to pause all contract operations
+/// in case of emergency or maintenance. Only admin can execute.
 ///
 /// # Requirements
 /// - Sender must be admin
 /// - No compliance check required (emergency function)
-///
-/// # Requisitos
-/// - Sender debe ser admin
-/// - No requiere compliance (función de emergencia)
 ///
 /// # Arguments
 /// * `deps` - Storage context
@@ -537,19 +380,6 @@ fn execute_burn(
 /// # Security Notes
 /// Pausing affects ALL contract operations (transfer, mint, burn, send).
 /// This is a governance emergency function that should be used sparingly.
-///
-/// **Spanish:** Pausar afecta TODAS las operaciones (transfer, mint, burn, send).
-/// Es una función de gobernanza de emergencia que debe usarse con moderación.
-///
-/// # Spanish Use Case
-/// - Emergency halt due to security incident
-/// - Maintenance window preparation
-/// - Compliance violation response
-///
-/// **Casos de Uso Spanish:**
-/// - Parada de emergencia por incidente de seguridad
-/// - Preparación para ventana de mantenimiento
-/// - Respuesta a violación de compliance
 fn execute_pause(
     deps: DepsMut,
     _env: Env,
@@ -569,18 +399,13 @@ fn execute_pause(
 }
 
 /// Execute update KYC locked percentage configuration.
-/// Actualizar configuración de porcentaje bloqueado por KYC.
 ///
-/// **Spanish:** Actualiza el porcentaje de tokens que se bloquean automáticamente
-/// para direcciones sin KYC verificado. Administrador o compliance_admin pueden actualizar.
+/// Updates the percentage of tokens that are automatically locked
+/// for addresses without KYC verification. Admin or compliance_admin can update.
 ///
 /// # Requirements
 /// - Sender must be admin OR compliance_admin
 /// - Percentage must be between 0 and 100
-///
-/// # Requisitos
-/// - Sender debe ser admin O compliance_admin
-/// - Porcentaje debe estar entre 0 y 100
 ///
 /// # Arguments
 /// * `deps` - Storage context
@@ -850,10 +675,9 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
 }
 
 /// Query balance for an address.
-/// Consultar balance para una dirección.
 ///
-/// **Spanish:** Retorna el balance total de tokens de una dirección específica.
-/// Si la dirección no tiene balance registrado, retorna 0.
+/// Returns the total token balance for a specific address.
+/// If the address has no registered balance, returns 0.
 ///
 /// # Arguments
 /// * `deps` - Storage context
@@ -861,11 +685,6 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
 ///
 /// # Returns
 /// * `Uint128` - Token balance (0 if not found)
-///
-/// # Spanish Use Case
-/// - Verificar balance de holder antes de transfer
-/// - Mostrar balance en UI/dashboard
-/// - Calcular tokens bloqueados por KYC
 fn query_balance(deps: Deps, address: String) -> StdResult<Binary> {
     let addr = deps.api.addr_validate(&address)?;
     let balance = BALANCES
@@ -875,11 +694,9 @@ fn query_balance(deps: Deps, address: String) -> StdResult<Binary> {
 }
 
 /// Query allowance for spender (CW20 compatible).
-/// Consultar allowance para spender (compatible con CW20).
 ///
-/// **Spanish:** Retorna el allowance autorizado a un spender para gastar tokens de un owner.
+/// Returns the allowance authorized to a spender to spend tokens from an owner.
 /// Currently returns 0 as allowance is not implemented in this contract.
-/// Actualmente retorna 0 ya que allowance no está implementado en este contract.
 ///
 /// # Arguments
 /// * `_deps` - Storage context (not used - allowance not implemented)
@@ -893,10 +710,6 @@ fn query_balance(deps: Deps, address: String) -> StdResult<Binary> {
 /// Allowance functionality would enable approved third-party contracts
 /// to transfer tokens on behalf of owner (e.g., for DeFi integrations).
 /// This is planned for future implementation.
-///
-/// **Notas Implementation:** Allowance permitiría contracts terceros aprobados
-/// transferir tokens en nombre del owner (e.g., para integraciones DeFi).
-/// Esto está planificado para implementación futura.
 fn query_allowance(deps: Deps, owner: String, spender: String) -> StdResult<Binary> {
     use cw20::AllowanceResponse;
 
@@ -946,21 +759,15 @@ fn query_token_info(deps: Deps) -> StdResult<Binary> {
 }
 
 /// Query metadata (CW20-Baseline)
-/// Consultar metadata del token según especificación CW20-Baseline
 ///
-/// **Spanish:** Retorna descripción, token_uri y símbolo del token.
-/// Esta información es usada por wallets y dApps para mostrar detalles del token.
+/// Returns token description, token_uri and symbol.
+/// This information is used by wallets and dApps to display token details.
 ///
 /// # Arguments
 /// * `deps` - Storage context
 ///
 /// # Returns
 /// * `MetadataResponse` - Token metadata (description, token_uri, symbol)
-///
-/// # Spanish Use Case
-/// - Wallets muestran descripción del token
-/// - NFT agregadores leen token_uri para metadata
-/// - Interfaz de usuario muestra detalles completos del token
 fn query_metadata(deps: Deps) -> StdResult<Binary> {
     let config = CONFIG.load(deps.storage)?;
     let metadata = crate::msg::MetadataResponse {
@@ -972,21 +779,17 @@ fn query_metadata(deps: Deps) -> StdResult<Binary> {
 }
 
 /// Query minter (CW20-Baseline)
-/// Consultar info del minter según especificación CW20-Baseline
 ///
-/// **Spanish:** Retorna dirección del minter (admin actual) y cap opcional de mint.
-/// Útil para dApps que necesitan saber si se puede mintear más tokens.
+/// Returns the minter address (current admin) and optional mint cap.
+/// Useful for dApps that need to know if more tokens can be minted.
 ///
 /// # Arguments
 /// * `deps` - Storage context
 ///
 /// # Returns
 /// * `MinterResponse` - Minter address and optional cap
-///
-/// # Spanish Use Case
-/// - Wallets muestran si token tiene limit de mint
-/// - DeFi protocols verifican antes de aceptar tokens
-/// - Admins verifican cap antes de mintear
+/// - DeFi protocols verify before accepting tokens
+/// - Admins verify cap before minting
 fn query_minter(deps: Deps) -> StdResult<Binary> {
     let config = CONFIG.load(deps.storage)?;
     let minter = crate::msg::MinterResponse {
@@ -1001,22 +804,17 @@ fn query_minter(deps: Deps) -> StdResult<Binary> {
 // ==========================================
 
 /// Count transfer events for indexer queries
-/// Contar eventos de transfer para indexers
-///
-/// # Returns
-/// * `TransferEventsCount` - Total count y último timestamp
 fn query_transfer_events_count(deps: Deps) -> StdResult<Binary> {
     let total = crate::state::TRANSFER_EVENTS
         .keys_raw(deps.storage, None, None, cosmwasm_std::Order::Ascending)
         .count() as u64;
-    
-    // Get last timestamp by querying with highest key
+
     let last_timestamp = crate::state::TRANSFER_EVENTS
         .range(deps.storage, None, None, cosmwasm_std::Order::Descending)
         .next()
         .transpose()?
-        .map(|(key, _)| key.1); // Return the timestamp part
-    
+        .map(|(key, _)| key.1);
+
     let response = crate::msg::TransferEventsCount {
         total,
         last_timestamp,
@@ -1025,18 +823,17 @@ fn query_transfer_events_count(deps: Deps) -> StdResult<Binary> {
 }
 
 /// Count mint events for indexer queries
-/// Contar eventos de mint para indexers
 fn query_mint_events_count(deps: Deps) -> StdResult<Binary> {
     let total = crate::state::MINT_EVENTS
         .keys_raw(deps.storage, None, None, cosmwasm_std::Order::Ascending)
         .count() as u64;
-    
+
     let last_timestamp = crate::state::MINT_EVENTS
         .range(deps.storage, None, None, cosmwasm_std::Order::Descending)
         .next()
         .transpose()?
         .map(|(key, _)| key.1);
-    
+
     let response = crate::msg::MintEventsCount {
         total,
         last_timestamp,
@@ -1045,18 +842,17 @@ fn query_mint_events_count(deps: Deps) -> StdResult<Binary> {
 }
 
 /// Count burn events for indexer queries
-/// Contar eventos de burn para indexers
 fn query_burn_events_count(deps: Deps) -> StdResult<Binary> {
     let total = crate::state::BURN_EVENTS
         .keys_raw(deps.storage, None, None, cosmwasm_std::Order::Ascending)
         .count() as u64;
-    
+
     let last_timestamp = crate::state::BURN_EVENTS
         .range(deps.storage, None, None, cosmwasm_std::Order::Descending)
         .next()
         .transpose()?
         .map(|(key, _)| key.1);
-    
+
     let response = crate::msg::BurnEventsCount {
         total,
         last_timestamp,
@@ -1065,10 +861,9 @@ fn query_burn_events_count(deps: Deps) -> StdResult<Binary> {
 }
 
 /// Query compliance status for an address.
-/// Consultar estado de compliance para una dirección.
 ///
-/// **Spanish:** Retorna el estado de verificación KYC/AML para una dirección específica.
-/// Si no tiene estado registrado, retorna default con ambos verificables como false.
+/// Returns KYC/AML verification status for a specific address.
+/// If no status is registered, returns default with both verifiable as false.
 ///
 /// # Arguments
 /// * `deps` - Storage context
@@ -1082,11 +877,6 @@ fn query_burn_events_count(deps: Deps) -> StdResult<Binary> {
 /// 1. User wants to transfer tokens
 /// 2. dApp queries compliance status
 /// 3. If compliant, allow transfer; otherwise show verification prompt
-///
-/// **Flujo Compliance Integration:**
-/// 1. Usuario quiere transferir tokens
-/// 2. dApp consulta status de compliance
-/// 3. Si compliant, permitir transfer; otherwise mostrar prompt de verificación
 fn query_compliance_status(deps: Deps, address: String) -> StdResult<Binary> {
     let addr = deps.api.addr_validate(&address)?;
     let compliance = COMPLIANCE_STATUS
@@ -1096,10 +886,9 @@ fn query_compliance_status(deps: Deps, address: String) -> StdResult<Binary> {
 }
 
 /// Query paused status of contract.
-/// Consultar estado pausado del contract.
 ///
-/// **Spanish:** Retorna si el contract está actualmente pausado (todas las operations bloqueadas).
-/// Útil para dApps que necesitan evitar operaciones cuando el contract está en mantenimiento.
+/// Returns whether the contract is currently paused (all operations blocked).
+/// Useful for dApps that need to avoid operations when contract is under maintenance.
 ///
 /// # Arguments
 /// * `deps` - Storage context

@@ -56,25 +56,16 @@ pub fn instantiate(
         .add_attribute("execution_delay_seconds", msg.execution_delay_seconds.to_string()))
 }
 
-/// Submit governance proposal / Presentar propuesta de gobernanza.
+/// Submit governance proposal
 ///
-/// **English:** Creates a new governance proposal with title, description, and actions.
+/// Creates a new governance proposal with title, description, and actions.
 /// Proposals enter pending status and require votes during the voting period.
-///
-/// **Spanish:** Crea una nueva propuesta de gobernanza con título, descripción y acciones.
-/// Las propuestas entran en estado pending y requieren votos durante el periodo de votación.
 ///
 /// # Requirements
 /// - Any address can submit a proposal (open governance)
 /// - Title and description required
 /// - At least one action required
 /// - Voting period starts immediately
-///
-/// # Requisitos
-/// - Cualquier dirección puede presentar propuesta (gobernanza abierta)
-/// - Título y descripción requeridos
-/// - Al menos una acción requerida
-/// - Periodo de votación inicia inmediatamente
 ///
 /// # Arguments
 /// * `deps` - Storage context
@@ -95,23 +86,6 @@ pub fn instantiate(
 /// 3. Token holders can vote Yes/No/Abstain
 /// 4. If passed, proposal enters Executable state
 /// 5. Anyone can execute passed proposals
-///
-/// **Impacto Gobernanza:** Inicia el proceso de gobernanza para cambios de protocolo:
-/// 1. Propuesta presentada y numerada
-/// 2. Periodo de votación inicia (duración configurable)
-/// 3. Holders de tokens pueden votar Yes/No/Abstain
-/// 4. Si pasa, propuesta entra estado Executable
-/// 5. Cualquiera puede ejecutar propuestas aprobadas
-///
-/// # Example
-/// ```ignore
-/// let msg = ExecuteMsg::SubmitProposal {
-///     title: "Upgrade Token Contract".to_string(),
-///     description: "Upgrade the token contract to v2".to_string(),
-///     actions: vec![ProposalAction::UpdateVerificationKey {...}],
-/// };
-/// let result = execute(deps, env, info, msg);
-/// ```
 fn execute_submit_proposal(
     deps: DepsMut,
     env: Env,
@@ -216,32 +190,10 @@ fn execute_submit_proposal(
 /// 4. Passed proposals enter Executable state
 /// 5. Anyone can execute passed proposals
 ///
-/// **Proceso Gobernanza:**
-/// 1. Propuesta presentada → estado Pending
-/// 2. Holders votan durante periodo de votación
-/// 3. Status auto-update si termina votación
-/// 4. Propuestas aprobadas entran estado Executable
-/// 5. Cualquiera puede ejecutar propuestas aprobadas
-///
 /// # Security Notes
 /// - One vote per address per proposal (enforced by storage check)
 /// - Votes cannot be changed once submitted
 /// - Deadline enforcement prevents late voting
-///
-/// **Notas Security:**
-/// - Un voto por dirección por propuesta (enforced por storage check)
-/// - Votos no pueden ser cambiados una vez enviados
-/// - Deadline enforcement previene votación tardía
-///
-/// # Spanish Use Case
-/// - Token holder voting on algorithm registry update
-/// - Governance participant voting on governance parameter change
-/// - Community vote on network upgrade proposal
-///
-/// **Caso de Uso Spanish:**
-/// - Token holder votando en actualización de algorithm registry
-/// - Participante de gobernanza votando en cambio de parámetro
-/// - Voto de comunidad en propuesta de upgrade de red
 fn execute_vote(
     deps: DepsMut,
     env: Env,

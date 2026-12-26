@@ -376,13 +376,10 @@ mod tests {
 // IBC ENTRY POINTS (CosmWasm 1.5 / IBC v3)
 // ==========================================
 
-/// IBC Channel Open - Valida capabilities antes de abrir canal
+/// IBC Channel Open - Validates capabilities before opening channel
 ///
 /// This is called when the counterparty chain wants to open a channel.
 /// Validates that the channel order is Ordered for ZK proof sequencing.
-///
-/// **Spanish:** Se llama cuando la cadena counterparty quiere abrir un canal.
-/// Valida que el channel order sea Ordered para secuenciación de ZK proofs.
 #[entry_point]
 pub fn ibc_channel_open(
     _deps: DepsMut,
@@ -394,24 +391,19 @@ pub fn ibc_channel_open(
         .map_err(|e| ContractError::IbcError(e.to_string()))
 }
 
-/// IBC Channel Connect - Conecta canal con counterparty
+/// IBC Channel Connect - Connects channel with counterparty
 ///
 /// This is called after the counterparty chain has successfully opened the channel.
 /// Validates channel order and logs connection event.
-///
-/// **Spanish:** Se llama después de que la cadena counterparty abrió el canal exitosamente.
-/// Valida channel order y registra evento de conexión.
 #[entry_point]
 pub fn ibc_channel_connect(
     deps: DepsMut,
     env: Env,
     msg: IbcChannelConnectMsg,
 ) -> Result<Response, ContractError> {
-    // CosmWasm 1.5: IbcBasicResponse is used for return value
     let response = ibc_impl::ibc_channel_connect(deps, env, msg)
         .map_err(|e| ContractError::IbcError(e.to_string()))?;
-    
-    // Convert to Response by creating new Response with same attributes/events
+
     let mut resp = Response::new();
     for attr in response.attributes {
         resp = resp.add_attribute(attr.key, attr.value);
@@ -422,13 +414,10 @@ pub fn ibc_channel_connect(
     Ok(resp)
 }
 
-/// IBC Channel Close - Cierra canal
+/// IBC Channel Close - Closes channel
 ///
 /// This is called when the channel is closed (timeout or force close).
 /// Logs the closure event for audit purposes.
-///
-/// **Spanish:** Se llama cuando el canal se cierra (timeout o force close).
-/// Registra evento de cierre para auditoría.
 #[entry_point]
 pub fn ibc_channel_close(
     deps: DepsMut,
@@ -437,8 +426,7 @@ pub fn ibc_channel_close(
 ) -> Result<Response, ContractError> {
     let response = ibc_impl::ibc_channel_close(deps, env, msg)
         .map_err(|e| ContractError::IbcError(e.to_string()))?;
-    
-    // Convert to Response
+
     let mut resp = Response::new();
     for attr in response.attributes {
         resp = resp.add_attribute(attr.key, attr.value);
@@ -449,13 +437,10 @@ pub fn ibc_channel_close(
     Ok(resp)
 }
 
-/// IBC Packet Receive - Recibe packet de otra cadena
+/// IBC Packet Receive - Receives packet from another chain
 ///
 /// This is called when a packet is received from the counterparty chain.
 /// Verifies ZK proofs contained in the packet if present.
-///
-/// **Spanish:** Se llama cuando se recibe un packet de la cadena counterparty.
-/// Verifica ZK proofs en el packet si están presentes.
 #[entry_point]
 pub fn ibc_packet_receive(
     deps: DepsMut,
@@ -466,13 +451,10 @@ pub fn ibc_packet_receive(
         .map_err(|e| ContractError::IbcError(e.to_string()))
 }
 
-/// IBC Packet Ack - Acknowledgement de packet enviado
+/// IBC Packet Ack - Acknowledgement for sent packet
 ///
 /// This is called when we receive an acknowledgement for a packet we sent.
 /// The ack contains the verification result from the counterparty chain.
-///
-/// **Spanish:** Se llama cuando recibimos un acknowledgement para un packet que enviamos.
-/// El ack contiene el resultado de verificación de la cadena counterparty.
 #[entry_point]
 pub fn ibc_packet_ack(
     deps: DepsMut,

@@ -1,6 +1,6 @@
 //! # AEGIS ZK Verifier
 //!
-//! Contratto CosmWasm para verificación de pruebas Groth16
+//! CosmWasm contract for Groth16 proof verification
 
 #![deny(clippy::all)]
 #![allow(missing_docs)]

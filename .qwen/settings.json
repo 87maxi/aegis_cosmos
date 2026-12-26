@@ -1,0 +1,29 @@
+{
+  "general": {
+    "showSessionRecap": true
+  },
+  "$version": 4,
+  "review": {
+    "effort": "high",
+    "severityFloor": "suggestion",
+    "reverseAuditRounds": 4
+  },
+  "ui": {
+    "showResponseTokensPerSecond": true,
+    "theme": "Qwen Dark"
+  },
+  "tools": {
+    "webSearch": {
+      "enabled": true
+    },
+    "listDirectory": {
+      "enabled": true
+    }
+  },
+  "model": {
+    "reasoningEffort": "high"
+  },
+  "experimental": {
+    "agentTeam": true
+  }
+}
