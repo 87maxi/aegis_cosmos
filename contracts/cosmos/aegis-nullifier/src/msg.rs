@@ -140,3 +140,10 @@ pub struct RateLimitCheckResponse {
     /// Reset time (when window expires)
     pub reset_at: Option<u64>,
 }
+
+/// Mensaje de migración para upgrades del contrato
+#[cw_serde]
+pub struct MigrateMsg {
+    /// Nueva versión del contrato
+    pub new_version: String,
+}

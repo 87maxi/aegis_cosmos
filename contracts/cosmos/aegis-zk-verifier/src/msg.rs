@@ -86,3 +86,10 @@ pub struct InfoResponse {
     /// Total de claves registradas
     pub total_registered: u64,
 }
+
+/// Mensaje de migración para upgrades del contrato
+#[cw_serde]
+pub struct MigrateMsg {
+    /// Nueva versión del contrato
+    pub new_version: String,
+}

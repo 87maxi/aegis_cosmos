@@ -188,3 +188,10 @@ pub struct EnclaveStatusResponse {
     /// Attestation proof hash
     pub proof_hash: Option<String>,
 }
+
+/// Mensaje de migración para upgrades del contrato
+#[cw_serde]
+pub struct MigrateMsg {
+    /// Nueva versión del contrato
+    pub new_version: String,
+}
