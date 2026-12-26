@@ -9,21 +9,18 @@
 //!
 //! Esta implementación es completa y no requiere feature flags para IBC v3 API
 
-use ark_bn254::{Bn254, Fr};
-use ark_groth16::{Groth16, PreparedVerifyingKey, Proof, VerifyingKey};
-use ark_serialize::CanonicalDeserialize;
-use base64::{engine::general_purpose, Engine};
 use cosmwasm_std::{
-    from_json, to_json_binary, Binary, Deps, DepsMut, Env, Ibc3ChannelOpenResponse,
-    IbcBasicResponse, IbcChannelCloseMsg, IbcChannelConnectMsg, IbcChannelOpenMsg,
-    IbcOrder, IbcPacket, IbcPacketAckMsg, IbcPacketReceiveMsg, IbcPacketTimeoutMsg,
-    IbcReceiveResponse, Response,
+    from_json, Ibc3ChannelOpenResponse, IbcBasicResponse, IbcChannelCloseMsg,
+    IbcChannelConnectMsg, IbcChannelOpenMsg, IbcOrder, IbcPacket,
+    IbcReceiveResponse, Response, DepsMut, Env,
 };
-use serde::{Serialize,Deserialize};
+use serde::{Deserialize, Serialize};
+use base64::Engine;
+use ark_serialize::CanonicalDeserialize;
 
 use crate::contract::bytes_to_fr;
 use crate::error::ContractError;
-use crate::ibc::{IbcAcknowledgement, IbcPacketData};
+use crate::ibc::IbcPacketData;
 use crate::state::{CONFIG, VERIFICATION_KEYS};
 
 /// Acknowledgement response for IBC packet
@@ -166,7 +163,7 @@ pub fn ibc_packet_receive(
     response = response.add_attribute("sender", &packet_data.sender);
     response = response.add_attribute("status", "processed");
     response = response.add_attribute("verification_status", verification_status);
-    response = response.add_attribute("timestamp", &timestamp.to_string());
+    response = response.add_attribute("timestamp", timestamp.to_string());
 
     Ok(response)
 }
@@ -186,11 +183,11 @@ pub fn ibc_packet_ack(
     Ok(Response::new()
         .add_attribute("action", "ibc_packet_ack")
         .add_attribute("channel_id", &packet.src.channel_id)
-        .add_attribute("packet_id", &packet.sequence.to_string())
+        .add_attribute("packet_id", packet.sequence.to_string())
         .add_attribute("algorithm_version", &packet_data.algorithm_version)
         .add_attribute("sender", &packet_data.sender)
         .add_attribute("status", "ack_success")
-        .add_attribute("timestamp", &env.block.time.seconds().to_string()))
+        .add_attribute("timestamp", env.block.time.seconds().to_string()))
 }
 
 /// IBC Packet Timeout - Timeout de packet no entregado
@@ -207,10 +204,10 @@ pub fn ibc_packet_timeout(
     Ok(Response::new()
         .add_attribute("action", "ibc_packet_timeout")
         .add_attribute("channel_id", &packet.src.channel_id)
-        .add_attribute("packet_id", &packet.sequence.to_string())
+        .add_attribute("packet_id", packet.sequence.to_string())
         .add_attribute("algorithm_version", &packet_data.algorithm_version)
         .add_attribute("sender", &packet_data.sender)
-        .add_attribute("timestamp", &env.block.time.seconds().to_string()))
+        .add_attribute("timestamp", env.block.time.seconds().to_string()))
 }
 
 // ==========================================

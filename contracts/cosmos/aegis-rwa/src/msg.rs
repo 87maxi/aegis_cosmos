@@ -23,6 +23,8 @@ pub struct InstantiateMsg {
     pub admin: String,
     /// Porcentaje de bloqueo para KYC/AML (0-100)
     pub kyc_locked_percentage: u8,
+    /// Dirección de compliance admin
+    pub compliance_admin: String,
     /// Descripción del token (opcional)
     pub description: Option<String>,
     /// URI de metadata del token (opcional)

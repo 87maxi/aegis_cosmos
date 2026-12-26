@@ -609,6 +609,7 @@ fn execute_cancel_proposal(
 /// are made by authorized governance participants only.
 /// Solo admin puede registrar algoritmos. Esto asegura que las decisiones de
 /// cripto-agilidad las tomen solo participantes autorizados de gobernanza.
+#[allow(clippy::too_many_arguments)]
 fn execute_register_algorithm(
     deps: DepsMut,
     _env: Env,
@@ -959,7 +960,7 @@ fn query_algorithms(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cosmwasm_std::{testing::mock_dependencies, Uint128};
+    use cosmwasm_std::testing::mock_dependencies;
 
     #[test]
     fn test_instantiate() {
@@ -968,7 +969,9 @@ mod tests {
             name: "AEGIS DAO".to_string(),
             description: "AEGIS Governance DAO".to_string(),
             threshold_percent: 50,
+            quorum_percent: 20,
             voting_period_seconds: 86400, // 1 day
+            execution_delay_seconds: 3600, // 1 hour
             initial_admin: "admin".to_string(),
         };
 
@@ -1005,7 +1008,9 @@ mod tests {
             name: "AEGIS DAO".to_string(),
             description: "AEGIS Governance DAO".to_string(),
             threshold_percent: 50,
+            quorum_percent: 20,
             voting_period_seconds: 86400,
+            execution_delay_seconds: 3600,
             initial_admin: "admin".to_string(),
         };
 
@@ -1094,7 +1099,9 @@ mod tests {
             name: "AEGIS DAO".to_string(),
             description: "AEGIS Governance DAO".to_string(),
             threshold_percent: 50,
+            quorum_percent: 20,
             voting_period_seconds: 86400,
+            execution_delay_seconds: 3600,
             initial_admin: "admin".to_string(),
         };
 
@@ -1146,7 +1153,9 @@ mod tests {
             name: "AEGIS DAO".to_string(),
             description: "AEGIS Governance DAO".to_string(),
             threshold_percent: 50,
+            quorum_percent: 20,
             voting_period_seconds: 86400,
+            execution_delay_seconds: 3600,
             initial_admin: "admin".to_string(),
         };
 

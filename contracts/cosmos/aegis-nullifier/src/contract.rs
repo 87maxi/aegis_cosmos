@@ -51,7 +51,7 @@ pub fn execute(
             metadata,
         } => execute_register_nullifier(deps, env, info, nullifier, algorithm_version, metadata),
         crate::msg::ExecuteMsg::VerifyNullifier { nullifier } => {
-            execute_verify_nullifier(deps, info, nullifier)
+            execute_verify_nullifier(deps, env, info, nullifier)
         }
         crate::msg::ExecuteMsg::RemoveNullifier { nullifier } => {
             execute_remove_nullifier(deps, env, info, nullifier)
@@ -63,7 +63,7 @@ pub fn execute(
 fn execute_register_nullifier(
     deps: DepsMut,
     env: Env,
-    info: MessageInfo,
+    _info: MessageInfo,
     nullifier: String,
     algorithm_version: String,
     metadata: Option<String>,
@@ -137,6 +137,7 @@ fn execute_remove_nullifier(
 /// Execute verify nullifier
 fn execute_verify_nullifier(
     _deps: DepsMut,
+    _env: Env,
     _info: MessageInfo,
     _nullifier: String,
 ) -> Result<Response, ContractError> {

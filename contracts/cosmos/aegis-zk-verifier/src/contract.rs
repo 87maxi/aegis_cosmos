@@ -337,7 +337,7 @@ pub fn execute(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cosmwasm_std::{testing::mock_dependencies, Uint128};
+    use cosmwasm_std::testing::mock_dependencies;
 
     #[test]
     fn test_instantiate() {

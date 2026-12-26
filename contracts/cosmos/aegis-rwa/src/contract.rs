@@ -27,6 +27,9 @@ pub fn instantiate(
     // Validar address del admin
     let admin = deps.api.addr_validate(&msg.admin)?;
 
+    // Validar address del compliance admin
+    let compliance_admin = deps.api.addr_validate(&msg.compliance_admin)?;
+
     // Validar address del holder
     let holder = deps.api.addr_validate(&msg.holder)?;
 
@@ -49,7 +52,7 @@ pub fn instantiate(
             total_supply: msg.initial_supply,
             admin: admin.clone(),
             kyc_locked_percentage: msg.kyc_locked_percentage,
-            compliance_admin: admin.clone(),
+            compliance_admin,
             description,
             token_uri,
             mint_cap: msg.mint_cap,
@@ -675,6 +678,7 @@ fn execute_update_kyc_config(
 /// 3. compliance_admin llama a esta función con proof hash
 /// 4. Contract registra estado de verificación y timestamp
 /// 5. Contract enforce compliance para futuros transfers
+#[allow(clippy::too_many_arguments)]
 fn execute_verify_compliance(
     deps: DepsMut,
     env: Env,
@@ -725,7 +729,6 @@ fn execute_verify_compliance(
 
 /// Execute update compliance - Update KYC/AML status partially
 /// Ejecutar update compliance - Actualizar estado KYC/AML parcialmente
-
 pub fn execute_update_compliance(
     deps: DepsMut,
     env: Env,
@@ -774,7 +777,6 @@ pub fn execute_update_compliance(
 
 /// Execute revoke compliance - Revoke specific verification type
 /// Ejecutar revoke compliance - Revocar verificación específica
-
 pub fn execute_revoke_compliance(
     deps: DepsMut,
     _env: Env,
@@ -1127,7 +1129,7 @@ fn execute_approve(
         .add_attribute("amount", amount.to_string())
         .add_attribute(
             "expires",
-            matches!(expires, Some(_)).to_string(),
+            expires.is_some().to_string(),
         ))
 }
 
@@ -1409,7 +1411,11 @@ mod tests {
             initial_supply: Uint128::new(1_000_000_000),
             holder: "creator".to_string(),
             admin: "admin".to_string(),
+            compliance_admin: "compliance".to_string(),
             kyc_locked_percentage: 50,
+            description: Some("Test token".to_string()),
+            token_uri: None,
+            mint_cap: None,
         };
 
         let env = cosmwasm_std::Env {

@@ -1,6 +1,6 @@
 //! # Estado del PII Vault Contract
 
-use cosmwasm_std::{Addr, Binary, Uint128};
+use cosmwasm_std::{Addr, Binary};
 use cw_storage_plus::{Item, Map};
 use serde::{Deserialize, Serialize};
 
