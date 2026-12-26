@@ -57,6 +57,10 @@ pub enum ContractError {
     /// Deadline ya pasado
     #[error("Deadline ya pasado")]
     DeadlineExceeded,
+
+    /// Snapshot no encontrado
+    #[error("Snapshot no encontrado para propuesta: {0}")]
+    SnapshotNotFound(u64),
 }
 
 /// Result type alias

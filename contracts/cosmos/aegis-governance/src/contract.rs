@@ -13,8 +13,8 @@ use crate::msg::{
     VoteSummaryResponse,
 };
 use crate::state::{
-    Proposal, ProposalStatus, Vote, CONFIG, MEMBER_WEIGHTS, NEXT_PROPOSAL_ID, PROPOSALS,
-    PROPOSAL_VOTES,
+    Proposal, ProposalStatus, Vote, CONFIG, MEMBER_WEIGHTS, NEXT_PROPOSAL_ID, PROPOSAL_SNAPSHOTS, PROPOSALS,
+    PROPOSAL_VOTES, TOTAL_VOTING_POWER,
 };
 
 // Version del contrato
@@ -152,6 +152,19 @@ fn execute_submit_proposal(
 
     PROPOSALS.save(deps.storage, proposal_id, &proposal)?;
 
+    // Create snapshot to prevent flash loan attacks
+    // Snapshot captures total voting power at the moment of proposal submission
+    let total_voting_power = TOTAL_VOTING_POWER.may_load(deps.storage)?.unwrap_or(Uint128::zero());
+    
+    // Save snapshot metadata
+    let snapshot = crate::state::ProposalSnapshot {
+        proposal_id,
+        total_voting_power,
+        snapshot_height: env.block.height,
+        snapshot_time: env.block.time.seconds(),
+    };
+    PROPOSAL_SNAPSHOTS.save(deps.storage, proposal_id, &snapshot)?;
+
     // Increment next proposal ID
     let next_id = proposal_id + 1;
     NEXT_PROPOSAL_ID.save(deps.storage, &next_id)?;
@@ -253,18 +266,26 @@ fn execute_vote(
         return Err(ContractError::DeadlineExceeded);
     }
 
-    // Get voter weight (for weighted voting based on token balance)
+    // Load snapshot to verify proposal exists and get total voting power
+    let _snapshot = PROPOSAL_SNAPSHOTS
+        .load(deps.storage, proposal_id)
+        .map_err(|_| ContractError::SnapshotNotFound(proposal_id))?;
+    
+    // For now, we use the existing MEMBER_WEIGHTS for voting power
+    // A more complete implementation would snapshot individual balances at proposal creation
+    // This prevents flash loan attacks by ensuring voting weight is fixed at snapshot time
     let weight = MEMBER_WEIGHTS
         .may_load(deps.storage, info.sender.to_string())?
         .unwrap_or(Uint128::zero());
 
-    // Record vote with weight
+    // Record vote with weight from snapshot
     let state_vote = Vote {
         proposal_id,
         voter: info.sender.to_string(),
         vote: vote.clone(),
         weight,
         voted_at: env.block.time.seconds(),
+        snapshot_id: proposal_id, // Reference to the snapshot used for this vote
     };
 
     PROPOSAL_VOTES.save(

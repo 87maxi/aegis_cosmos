@@ -281,9 +281,33 @@ fn query_list_pii(_deps: Deps, user_id: String) -> StdResult<Binary> {
 // ==========================================
 // TEE/Enclave Integration Functions
 // ==========================================
+///
+/// NOTE: Esta implementación actual es un placeholder para integración futura con Secret Network.
+/// El contract PII Vault está diseñado para migrar a Secret Network donde el TEE real
+/// es proporcionado por el runtime de la red.
+///
+/// Para producción, recomendamos:
+/// 1. Migrar a Secret Network usando SNIP-21 para PII encryption real
+/// 2. O implementar verificación off-chain con firma ECDSA de worker autorizado
+///
 
 /// Enclave Call: Decrypt PII data via TEE enclave
-/// Realiza decryption dentro del enclave TEE seguro
+///
+/// NOTE: Esta implementación actual es un placeholder para integración futura con Secret Network.
+/// El contract PII Vault está diseñado para migrar a Secret Network donde el TEE real
+/// es proporcionado por el runtime de la red.
+///
+/// STATE: NO IMPLEMENTED - Solo valida políticas de acceso, NO verifica attestation real
+/// - NO hay verificación de remote attestation
+/// - NO hay validación de enclave quote
+/// - NO hay firmas ECDSA/RSA de verificación
+/// - NO hay verificación de measurement TEE
+///
+/// Para producción, recomendamos:
+/// 1. Migrar a Secret Network usando SNIP-21 para PII encryption real
+/// 2. O implementar verificación off-chain con firma ECDSA de worker autorizado
+///
+/// **Spanish:** Placeholder para integración futura con Secret Network
 fn execute_enclave_decrypt(
     deps: DepsMut,
     env: Env,

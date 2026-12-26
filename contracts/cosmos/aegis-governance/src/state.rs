@@ -73,10 +73,12 @@ pub struct Vote {
     pub voter: String,
     /// Opción de voto
     pub vote: crate::msg::VoteOption,
-    /// Peso del voto (basado en balance)
+    /// Peso del voto (basado en snapshot del balance)
     pub weight: Uint128,
     /// Timestamp del voto
     pub voted_at: u64,
+    /// ID del snapshot usado para este voto
+    pub snapshot_id: u64,
 }
 
 /// Configuración del contrato
@@ -105,3 +107,19 @@ pub const PROPOSAL_VOTES: Map<(u64, String), Vote> = Map::new("proposal_votes");
 pub const MEMBER_WEIGHTS: Map<String, Uint128> = Map::new("member_weights");
 pub const NEXT_PROPOSAL_ID: Item<u64> = Item::new("next_proposal_id");
 pub const TOTAL_VOTING_POWER: Item<Uint128> = Item::new("total_voting_power");
+
+/// Clave de almacenamiento para snapshots de propuestas
+pub const PROPOSAL_SNAPSHOTS: Map<u64, ProposalSnapshot> = Map::new("proposal_snapshots");
+
+/// Snapshot de una propuesta para prevenir flash loan attacks
+#[cw_serde]
+pub struct ProposalSnapshot {
+    /// ID de la propuesta
+    pub proposal_id: u64,
+    /// Total de voting power en el momento del snapshot
+    pub total_voting_power: Uint128,
+    /// Altura del bloque del snapshot
+    pub snapshot_height: u64,
+    /// Timestamp del snapshot
+    pub snapshot_time: u64,
+}

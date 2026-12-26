@@ -16,6 +16,10 @@ use crate::state::{ALLOWANCES, BALANCES, COMPLIANCE_STATUS, CONFIG, PAUSED};
 const CONTRACT_NAME: &str = "aegis-rwa";
 const CONTRACT_VERSION: &str = "0.1.0";
 
+// Constantes de configuración
+const DEFAULT_KYC_TTL_SECONDS: u64 = 365 * 24 * 60 * 60; // 1 year
+const DEFAULT_AML_TTL_SECONDS: u64 = 365 * 24 * 60 * 60; // 1 year
+
 /// Entry point para instantiating el contrato
 #[entry_point]
 pub fn instantiate(
@@ -43,6 +47,7 @@ pub fn instantiate(
     // Configurar el contrato
     let description = msg.description.clone().unwrap_or_default();
     let token_uri = msg.token_uri.clone();
+    
     CONFIG.save(
         deps.storage,
         &crate::state::Config {
@@ -56,8 +61,8 @@ pub fn instantiate(
             description,
             token_uri,
             mint_cap: msg.mint_cap,
-            kyc_ttl_seconds: Some(365 * 24 * 60 * 60), // 1 year default
-            aml_ttl_seconds: Some(365 * 24 * 60 * 60), // 1 year default
+            kyc_ttl_seconds: Some(msg.kyc_ttl_seconds.unwrap_or(DEFAULT_KYC_TTL_SECONDS)),
+            aml_ttl_seconds: Some(msg.aml_ttl_seconds.unwrap_or(DEFAULT_AML_TTL_SECONDS)),
         },
     )?;
 
@@ -1413,6 +1418,8 @@ mod tests {
             admin: "admin".to_string(),
             compliance_admin: "compliance".to_string(),
             kyc_locked_percentage: 50,
+            kyc_ttl_seconds: Some(DEFAULT_KYC_TTL_SECONDS),
+            aml_ttl_seconds: Some(DEFAULT_AML_TTL_SECONDS),
             description: Some("Test token".to_string()),
             token_uri: None,
             mint_cap: None,

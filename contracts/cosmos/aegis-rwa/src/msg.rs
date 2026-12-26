@@ -25,6 +25,10 @@ pub struct InstantiateMsg {
     pub kyc_locked_percentage: u8,
     /// Dirección de compliance admin
     pub compliance_admin: String,
+    /// Time-to-live para KYC en segundos (None = nunca expira)
+    pub kyc_ttl_seconds: Option<u64>,
+    /// Time-to-live para AML en segundos (None = nunca expira)
+    pub aml_ttl_seconds: Option<u64>,
     /// Descripción del token (opcional)
     pub description: Option<String>,
     /// URI de metadata del token (opcional)
