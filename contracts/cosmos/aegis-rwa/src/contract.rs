@@ -38,6 +38,8 @@ pub fn instantiate(
     }
 
     // Configurar el contrato
+    let description = msg.description.clone().unwrap_or_default();
+    let token_uri = msg.token_uri.clone();
     CONFIG.save(
         deps.storage,
         &crate::state::Config {
@@ -48,6 +50,9 @@ pub fn instantiate(
             admin: admin.clone(),
             kyc_locked_percentage: msg.kyc_locked_percentage,
             compliance_admin: admin.clone(),
+            description,
+            token_uri,
+            mint_cap: msg.mint_cap,
         },
     )?;
 
@@ -62,11 +67,17 @@ pub fn instantiate(
 
     Ok(Response::new()
         .add_attribute("action", "instantiate")
-        .add_attribute("name", msg.name)
-        .add_attribute("symbol", msg.symbol)
+        .add_attribute("name", msg.name.clone())
+        .add_attribute("symbol", msg.symbol.clone())
         .add_attribute("decimals", msg.decimals.to_string())
         .add_attribute("initial_supply", msg.initial_supply.to_string())
-        .add_attribute("holder", holder.to_string()))
+        .add_attribute("holder", holder.to_string())
+        .add_attribute("description", msg.description.clone().unwrap_or_default())
+        .add_attribute("token_uri", msg.token_uri.clone().unwrap_or_default())
+        .add_attribute(
+            "mint_cap",
+            msg.mint_cap.map(|c| c.to_string()).unwrap_or_default(),
+        ))
 }
 
 /// Entry point para ejecutar messages del contrato
@@ -322,6 +333,27 @@ fn execute_mint(
 
     if !compliance_status.kyc_verified || !compliance_status.aml_verified {
         return Err(ContractError::ComplianceNotVerified);
+    }
+
+    // Check mint cap if set
+    let config = CONFIG.load(deps.storage)?;
+    if let Some(cap) = config.mint_cap {
+        let new_supply = match config.total_supply.checked_add(amount) {
+            Ok(val) => val,
+            Err(_) => {
+                return Err(ContractError::InvalidAmount(
+                    "Mint overflow".to_string()
+                ));
+            }
+        };
+        if new_supply > cap {
+            return Err(ContractError::InvalidAmount(
+                format!(
+                    "Mint exceeds cap. Current supply: {}, cap: {}",
+                    config.total_supply, cap
+                ),
+            ));
+        }
     }
 
     // Update total supply
@@ -631,6 +663,8 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
         QueryMsg::Balance { address } => query_balance(deps, address),
         QueryMsg::Allowance { owner, spender } => query_allowance(deps, owner, spender),
         QueryMsg::TokenInfo {} => query_token_info(deps),
+        QueryMsg::Metadata {} => query_metadata(deps),
+        QueryMsg::Minter {} => query_minter(deps),
         QueryMsg::ComplianceStatus { address } => query_compliance_status(deps, address),
         QueryMsg::Paused {} => query_paused(deps),
         QueryMsg::KycConfig {} => query_kyc_config(deps),
@@ -731,6 +765,57 @@ fn query_token_info(deps: Deps) -> StdResult<Binary> {
         total_supply: config.total_supply,
     };
     to_json_binary(&info)
+}
+
+/// Query metadata (CW20-Baseline)
+/// Consultar metadata del token según especificación CW20-Baseline
+///
+/// **Spanish:** Retorna descripción, token_uri y símbolo del token.
+/// Esta información es usada por wallets y dApps para mostrar detalles del token.
+///
+/// # Arguments
+/// * `deps` - Storage context
+///
+/// # Returns
+/// * `MetadataResponse` - Token metadata (description, token_uri, symbol)
+///
+/// # Spanish Use Case
+/// - Wallets muestran descripción del token
+/// - NFT agregadores leen token_uri para metadata
+/// - Interfaz de usuario muestra detalles completos del token
+fn query_metadata(deps: Deps) -> StdResult<Binary> {
+    let config = CONFIG.load(deps.storage)?;
+    let metadata = crate::msg::MetadataResponse {
+        description: config.description,
+        token_uri: config.token_uri,
+        symbol: config.symbol,
+    };
+    to_json_binary(&metadata)
+}
+
+/// Query minter (CW20-Baseline)
+/// Consultar info del minter según especificación CW20-Baseline
+///
+/// **Spanish:** Retorna dirección del minter (admin actual) y cap opcional de mint.
+/// Útil para dApps que necesitan saber si se puede mintear más tokens.
+///
+/// # Arguments
+/// * `deps` - Storage context
+///
+/// # Returns
+/// * `MinterResponse` - Minter address and optional cap
+///
+/// # Spanish Use Case
+/// - Wallets muestran si token tiene limit de mint
+/// - DeFi protocols verifican antes de aceptar tokens
+/// - Admins verifican cap antes de mintear
+fn query_minter(deps: Deps) -> StdResult<Binary> {
+    let config = CONFIG.load(deps.storage)?;
+    let minter = crate::msg::MinterResponse {
+        minter: config.admin.to_string(),
+        cap: config.mint_cap,
+    };
+    to_json_binary(&minter)
 }
 
 /// Query compliance status for an address.

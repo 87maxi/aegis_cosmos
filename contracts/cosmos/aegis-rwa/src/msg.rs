@@ -23,6 +23,12 @@ pub struct InstantiateMsg {
     pub admin: String,
     /// Porcentaje de bloqueo para KYC/AML (0-100)
     pub kyc_locked_percentage: u8,
+    /// Descripción del token (opcional)
+    pub description: Option<String>,
+    /// URI de metadata del token (opcional)
+    pub token_uri: Option<String>,
+    /// Cap opcional de mint (None = unlimited)
+    pub mint_cap: Option<Uint128>,
 }
 
 /// Ejecución del contrato
@@ -154,6 +160,12 @@ pub enum QueryMsg {
     /// Información del token
     #[returns(cw20::TokenInfoResponse)]
     TokenInfo {},
+    /// Metadata del token (CW20-Baseline)
+    #[returns(MetadataResponse)]
+    Metadata {},
+    /// Minter info (CW20-Baseline)
+    #[returns(MinterResponse)]
+    Minter {},
     /// Estado de compliance de una dirección
     #[returns(ComplianceStatusResponse)]
     ComplianceStatus { address: String },
@@ -198,4 +210,24 @@ pub struct InfoResponse {
     pub decimals: u8,
     /// Suministro total
     pub total_supply: Uint128,
+}
+
+/// Metadata del token (CW20-Baseline)
+#[cw_serde]
+pub struct MetadataResponse {
+    /// Descripción del token
+    pub description: String,
+    /// URI de metadata del token (opcional)
+    pub token_uri: Option<String>,
+    /// Símbolo del token
+    pub symbol: String,
+}
+
+/// Info del minter (CW20-Baseline)
+#[cw_serde]
+pub struct MinterResponse {
+    /// Dirección que puede mintear tokens
+    pub minter: String,
+    /// Cap opcional de mint (None = unlimited)
+    pub cap: Option<Uint128>,
 }

@@ -23,6 +23,12 @@ pub struct Config {
     pub kyc_locked_percentage: u8,
     /// Dirección de compliance admin
     pub compliance_admin: Addr,
+    /// Descripción del token (para CW20 Metadata)
+    pub description: String,
+    /// URI del token (opcional, metadata off-chain)
+    pub token_uri: Option<String>,
+    /// Cap opcional de mint (None = unlimited)
+    pub mint_cap: Option<Uint128>,
 }
 
 /// Estado de compliance de una dirección
