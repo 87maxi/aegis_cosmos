@@ -11,8 +11,8 @@ pub enum ContractError {
     StdError(String),
 
     /// No autorizado
-    #[error("No autorizado")]
-    Unauthorized,
+    #[error("No autorizado: {0}")]
+    Unauthorized(String),
 
     /// Input inválido
     #[error("Input inválido: {0}")]
@@ -33,6 +33,14 @@ pub enum ContractError {
     /// TEE error
     #[error("Error TEE: {0}")]
     TeeError(String),
+
+    /// Policy inválido
+    #[error("Policy inválido: {0}")]
+    InvalidPolicy(String),
+
+    /// Enclave no verificado
+    #[error("Enclave no verificado: {0}")]
+    EnclaveNotVerified(String),
 }
 
 /// Result type alias
