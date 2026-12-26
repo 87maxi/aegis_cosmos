@@ -1,0 +1,28 @@
+[package]
+name = "aegis-identity-registry"
+version = "0.1.0"
+edition = "2021"
+authors = ["AEGIS Team"]
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+cosmwasm-std = { workspace = true }
+cosmwasm-schema = { workspace = true }
+cw-storage-plus = { workspace = true }
+cw2 = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[profile.release]
+opt-level = 3
+debug = false
+rpath = true
+lto = true
+debug-assertions = false
+codegen-units = 1
+panic = 'abort'
+incremental = false
+overflow-checks = true

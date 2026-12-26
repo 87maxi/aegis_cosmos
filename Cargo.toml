@@ -4,6 +4,7 @@ members = [
     "contracts/cosmos/aegis-nullifier",
     "contracts/cosmos/aegis-governance",
     "contracts/cosmos/aegis-pii-vault",
+    "contracts/cosmos/identity-registry",
     "shared/sdk",
     "shared/types",
     "shared/crypto",
