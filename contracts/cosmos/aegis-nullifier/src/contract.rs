@@ -6,7 +6,10 @@ use cosmwasm_std::{
 use cw2::set_contract_version;
 
 use crate::error::ContractError;
-use crate::msg::{CountResponse, InfoResponse, InstantiateMsg, NullifierExistsResponse, QueryMsg, RateLimitCheckResponse};
+use crate::msg::{
+    CountResponse, InfoResponse, InstantiateMsg, NullifierExistsResponse, QueryMsg,
+    RateLimitCheckResponse,
+};
 use crate::state::{CONFIG, NULLIFIERS};
 
 // Version del contrato
@@ -37,8 +40,14 @@ pub fn instantiate(
     Ok(Response::new()
         .add_attribute("action", "instantiate")
         .add_attribute("admin", msg.admin)
-        .add_attribute("default_expiry_seconds", msg.default_expiry_seconds.unwrap_or(0).to_string())
-        .add_attribute("rate_limit_window_seconds", msg.rate_limit_window_seconds.to_string()))
+        .add_attribute(
+            "default_expiry_seconds",
+            msg.default_expiry_seconds.unwrap_or(0).to_string(),
+        )
+        .add_attribute(
+            "rate_limit_window_seconds",
+            msg.rate_limit_window_seconds.to_string(),
+        ))
 }
 
 /// Execute handler
@@ -55,7 +64,15 @@ pub fn execute(
             algorithm_version,
             override_expiry,
             metadata,
-        } => execute_register_nullifier(deps, env, info, nullifier, algorithm_version, override_expiry, metadata),
+        } => execute_register_nullifier(
+            deps,
+            env,
+            info,
+            nullifier,
+            algorithm_version,
+            override_expiry,
+            metadata,
+        ),
         crate::msg::ExecuteMsg::VerifyNullifier { nullifier } => {
             execute_verify_nullifier(deps, env, info, nullifier)
         }
@@ -66,7 +83,14 @@ pub fn execute(
             max_nullifiers,
             default_expiry_seconds,
             rate_limit_max,
-        } => execute_update_config(deps, env, info, max_nullifiers, default_expiry_seconds, rate_limit_max),
+        } => execute_update_config(
+            deps,
+            env,
+            info,
+            max_nullifiers,
+            default_expiry_seconds,
+            rate_limit_max,
+        ),
     }
 }
 
@@ -89,20 +113,24 @@ fn execute_register_nullifier(
 
     // Check rate limit for this address
     let config = CONFIG.load(deps.storage)?;
-    
+
     // Apply rate limiting if configured (simplified version)
     if let Some(max_per_window) = config.rate_limit_max {
         if max_per_window > 0 {
             // For simplicity, we skip rate limit enforcement here
             // A full implementation would track registrations per address per window
             let _window_start = env.block.time.seconds() - config.rate_limit_window_seconds;
-            
+
             // Save rate limit entry (placeholder for future implementation)
-            crate::state::RATE_LIMITS.save(deps.storage, info.sender.to_string(), &crate::state::RateLimitEntry {
-                address: info.sender.to_string(),
-                last_registration_at: env.block.time.seconds(),
-                count_in_window: 1,
-            })?;
+            crate::state::RATE_LIMITS.save(
+                deps.storage,
+                info.sender.to_string(),
+                &crate::state::RateLimitEntry {
+                    address: info.sender.to_string(),
+                    last_registration_at: env.block.time.seconds(),
+                    count_in_window: 1,
+                },
+            )?;
         }
     }
 
@@ -115,12 +143,12 @@ fn execute_register_nullifier(
             .filter(|(_, entry)| {
                 // Check if not expired
                 match entry.expires_at {
-                    None => true, // Never expires
+                    None => true,                                  // Never expires
                     Some(expires_at) => expires_at > current_time, // Not expired yet
                 }
             })
             .count() as u64;
-            
+
         if active_count >= max {
             return Err(ContractError::StorageFull);
         }
@@ -248,9 +276,11 @@ fn execute_update_config(
 #[entry_point]
 pub fn query(deps: Deps, env: Env, msg: QueryMsg) -> StdResult<Binary> {
     let current_time = env.block.time.seconds();
-    
+
     match msg {
-        QueryMsg::NullifierExists { nullifier } => query_nullifier_exists(deps, nullifier, current_time),
+        QueryMsg::NullifierExists { nullifier } => {
+            query_nullifier_exists(deps, nullifier, current_time)
+        }
         QueryMsg::Count {} => query_count(deps, current_time),
         QueryMsg::ActiveCount {} => query_active_count(deps, current_time),
         QueryMsg::Info {} => query_info(deps, current_time),
@@ -303,7 +333,7 @@ fn query_active_count(deps: Deps, current_time: u64) -> StdResult<Binary> {
         .filter(|(_, entry)| {
             // Check if not expired
             match entry.expires_at {
-                None => true, // Never expires
+                None => true,                                  // Never expires
                 Some(expires_at) => expires_at > current_time, // Not expired yet
             }
         })
@@ -319,7 +349,7 @@ fn query_active_count(deps: Deps, current_time: u64) -> StdResult<Binary> {
 
 fn query_info(deps: Deps, current_time: u64) -> StdResult<Binary> {
     let config = CONFIG.load(deps.storage)?;
-    
+
     let total_count = NULLIFIERS
         .range(deps.storage, None, None, cosmwasm_std::Order::Ascending)
         .count() as u64;
@@ -327,11 +357,9 @@ fn query_info(deps: Deps, current_time: u64) -> StdResult<Binary> {
     let active_count = NULLIFIERS
         .range(deps.storage, None, None, cosmwasm_std::Order::Ascending)
         .filter_map(|r| r.ok())
-        .filter(|(_, entry)| {
-            match entry.expires_at {
-                None => true,
-                Some(expires_at) => expires_at > current_time,
-            }
+        .filter(|(_, entry)| match entry.expires_at {
+            None => true,
+            Some(expires_at) => expires_at > current_time,
         })
         .count() as u64;
 
@@ -347,10 +375,10 @@ fn query_info(deps: Deps, current_time: u64) -> StdResult<Binary> {
 
 fn query_check_rate_limit(deps: Deps, address: String, current_time: u64) -> StdResult<Binary> {
     let config = CONFIG.load(deps.storage)?;
-    
+
     let rate_limited = false; // Simplified - real impl would check actual rate limit
     let count_in_window = 0; // Simplified - real impl would count registrations in window
-    
+
     let reset_at = if config.rate_limit_window_seconds > 0 {
         Some(current_time + config.rate_limit_window_seconds)
     } else {

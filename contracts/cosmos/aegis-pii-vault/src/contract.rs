@@ -10,12 +10,11 @@ use cw2::set_contract_version;
 
 use crate::error::{ContractError, Result};
 use crate::msg::{
-     DecryptionPolicyResponse, EnclaveKeyResponse, EnclaveKeyListResponse,
-    EnclaveStatusResponse,
+    DecryptionPolicyResponse, EnclaveKeyListResponse, EnclaveKeyResponse, EnclaveStatusResponse,
 };
 use crate::state::{
-    compute_proof_hash, DecryptionPolicy, EnclaveKey, EnclaveStatus,
-    DECRYPTION_POLICIES, ENCLAVE_KEYS, ENCLAVE_STATUS,
+    compute_proof_hash, DecryptionPolicy, EnclaveKey, EnclaveStatus, DECRYPTION_POLICIES,
+    ENCLAVE_KEYS, ENCLAVE_STATUS,
 };
 
 pub use crate::state::pii_key;
@@ -29,7 +28,7 @@ pub fn instantiate(
     deps: DepsMut,
     _env: Env,
     _info: MessageInfo,
-    msg:  crate::msg::InstantiateMsg,
+    msg: crate::msg::InstantiateMsg,
 ) -> Result<Response> {
     // Set admin from message or use default
     let admin = deps.api.addr_validate(&msg.admin)?;
@@ -39,11 +38,14 @@ pub fn instantiate(
     let enclave_endpoint = msg.enclave_endpoint.clone();
 
     // Save config
-     crate::state::CONFIG.save(deps.storage, & crate::state::Config {
-        admin,
-        enclave_endpoint,
-        default_decryption_policy: default_policy,
-    })?;
+    crate::state::CONFIG.save(
+        deps.storage,
+        &crate::state::Config {
+            admin,
+            enclave_endpoint,
+            default_decryption_policy: default_policy,
+        },
+    )?;
 
     // Set contract version
     set_contract_version(deps.storage, CONTRACT_NAME, CONTRACT_VERSION)?;
@@ -77,18 +79,35 @@ pub fn execute(
         crate::msg::ExecuteMsg::UpdateAdmin { new_admin } => {
             execute_update_admin(deps, env, info, new_admin)
         }
-        crate::msg::ExecuteMsg::EnclaveDecrypt { user_id, pii_type, enclave_proof } => {
-            execute_enclave_decrypt(deps, env, info, user_id, pii_type, enclave_proof)
-        }
-        crate::msg::ExecuteMsg::EnclaveRegisterKey { algorithm, version, verification_key, metadata } => {
-            execute_enclave_register_key(deps, env, info, algorithm, version, verification_key, metadata)
-        }
-        crate::msg::ExecuteMsg::EnclaveAttest { enclave_id, attestation_proof, nonce } => {
-            execute_enclave_attest(deps, env, info, enclave_id, attestation_proof, nonce)
-        }
-        crate::msg::ExecuteMsg::SetDecryptionPolicy { pii_type, policy, authorization } => {
-            execute_set_decryption_policy(deps, env, info, pii_type, policy, authorization)
-        }
+        crate::msg::ExecuteMsg::EnclaveDecrypt {
+            user_id,
+            pii_type,
+            enclave_proof,
+        } => execute_enclave_decrypt(deps, env, info, user_id, pii_type, enclave_proof),
+        crate::msg::ExecuteMsg::EnclaveRegisterKey {
+            algorithm,
+            version,
+            verification_key,
+            metadata,
+        } => execute_enclave_register_key(
+            deps,
+            env,
+            info,
+            algorithm,
+            version,
+            verification_key,
+            metadata,
+        ),
+        crate::msg::ExecuteMsg::EnclaveAttest {
+            enclave_id,
+            attestation_proof,
+            nonce,
+        } => execute_enclave_attest(deps, env, info, enclave_id, attestation_proof, nonce),
+        crate::msg::ExecuteMsg::SetDecryptionPolicy {
+            pii_type,
+            policy,
+            authorization,
+        } => execute_set_decryption_policy(deps, env, info, pii_type, policy, authorization),
     }
 }
 
@@ -108,8 +127,8 @@ fn execute_store_pii(
     }
 
     // Store encrypted PII in secret storage using helper function
-    let pii_key =  crate::state::pii_key(&pii_type, &user_id);
-     crate::state::PII_DATA.save(deps.storage, pii_key, &encrypted_data)?;
+    let pii_key = crate::state::pii_key(&pii_type, &user_id);
+    crate::state::PII_DATA.save(deps.storage, pii_key, &encrypted_data)?;
 
     Ok(Response::new()
         .add_attribute("action", "store_pii")
@@ -125,9 +144,9 @@ fn execute_get_pii(
     user_id: String,
     pii_type: String,
 ) -> Result<Response> {
-    let pii_key =  crate::state::pii_key(&pii_type, &user_id);
+    let pii_key = crate::state::pii_key(&pii_type, &user_id);
 
-    let encrypted_data =  crate::state::PII_DATA.load(deps.storage, pii_key)?;
+    let encrypted_data = crate::state::PII_DATA.load(deps.storage, pii_key)?;
     Ok(Response::new()
         .add_attribute("action", "get_pii")
         .add_attribute("user_id", &user_id)
@@ -143,9 +162,9 @@ fn execute_delete_pii(
     user_id: String,
     pii_type: String,
 ) -> Result<Response> {
-    let pii_key =  crate::state::pii_key(&pii_type, &user_id);
+    let pii_key = crate::state::pii_key(&pii_type, &user_id);
 
-     crate::state::PII_DATA.remove(deps.storage, pii_key);
+    crate::state::PII_DATA.remove(deps.storage, pii_key);
 
     Ok(Response::new()
         .add_attribute("action", "delete_pii")
@@ -160,7 +179,7 @@ fn execute_update_admin(
     info: MessageInfo,
     new_admin: String,
 ) -> Result<Response> {
-    let config =  crate::state::CONFIG.load(deps.storage)?;
+    let config = crate::state::CONFIG.load(deps.storage)?;
 
     if info.sender != config.admin {
         return Err(ContractError::Unauthorized(
@@ -169,9 +188,9 @@ fn execute_update_admin(
     }
 
     let new_admin_addr = deps.api.addr_validate(&new_admin)?;
-     crate::state::CONFIG.save(
+    crate::state::CONFIG.save(
         deps.storage,
-        & crate::state::Config {
+        &crate::state::Config {
             admin: new_admin_addr,
             ..config
         },
@@ -186,16 +205,28 @@ fn execute_update_admin(
 #[entry_point]
 pub fn query(deps: Deps, env: Env, msg: crate::msg::QueryMsg) -> StdResult<Binary> {
     match msg {
-        crate::msg::QueryMsg::GetPii { user_id, pii_type } => query_get_pii(deps, env, user_id, pii_type),
+        crate::msg::QueryMsg::GetPii { user_id, pii_type } => {
+            query_get_pii(deps, env, user_id, pii_type)
+        }
         crate::msg::QueryMsg::Config {} => query_config(deps),
         crate::msg::QueryMsg::ListPii { user_id } => query_list_pii(deps, user_id),
-        crate::msg::QueryMsg::GetDecryptionPolicy { pii_type } => query_get_decryption_policy(deps, pii_type),
-        crate::msg::QueryMsg::EnclaveKeys { start_after, limit } => query_enclave_keys(deps, start_after, limit),
-        crate::msg::QueryMsg::EnclaveStatus { enclave_id } => query_enclave_status(deps, enclave_id),
+        crate::msg::QueryMsg::GetDecryptionPolicy { pii_type } => {
+            query_get_decryption_policy(deps, pii_type)
+        }
+        crate::msg::QueryMsg::EnclaveKeys { start_after, limit } => {
+            query_enclave_keys(deps, start_after, limit)
+        }
+        crate::msg::QueryMsg::EnclaveStatus { enclave_id } => {
+            query_enclave_status(deps, enclave_id)
+        }
     }
 }
 
-fn query_enclave_keys(deps: Deps, _start_after: Option<String>, _limit: Option<u64>) -> StdResult<Binary> {
+fn query_enclave_keys(
+    deps: Deps,
+    _start_after: Option<String>,
+    _limit: Option<u64>,
+) -> StdResult<Binary> {
     // Simple list for now - could be enhanced with pagination
     let keys_raw: Vec<(String, EnclaveKey)> = ENCLAVE_KEYS
         .range(deps.storage, None, None, cosmwasm_std::Order::Ascending)
@@ -252,9 +283,9 @@ fn query_get_decryption_policy(deps: Deps, pii_type: String) -> StdResult<Binary
 
 fn query_get_pii(deps: Deps, _env: Env, user_id: String, pii_type: String) -> StdResult<Binary> {
     let pii_key = format!("pii:{}:{}", pii_type, user_id);
-    let encrypted_data =  crate::state::PII_DATA.may_load(deps.storage, pii_key)?;
+    let encrypted_data = crate::state::PII_DATA.may_load(deps.storage, pii_key)?;
 
-    to_json_binary( &crate::msg::PiiResponse {
+    to_json_binary(&crate::msg::PiiResponse {
         exists: encrypted_data.is_some(),
         encrypted_data: encrypted_data.map(|d| hex::encode(&d)),
         decryption_status: None,
@@ -262,8 +293,8 @@ fn query_get_pii(deps: Deps, _env: Env, user_id: String, pii_type: String) -> St
 }
 
 fn query_config(deps: Deps) -> StdResult<Binary> {
-    let config =  crate::state::CONFIG.load(deps.storage)?;
-    to_json_binary(& crate::msg::ConfigResponse {
+    let config = crate::state::CONFIG.load(deps.storage)?;
+    to_json_binary(&crate::msg::ConfigResponse {
         admin: config.admin.to_string(),
         enclave_endpoint: config.enclave_endpoint,
     })
@@ -272,7 +303,7 @@ fn query_config(deps: Deps) -> StdResult<Binary> {
 fn query_list_pii(_deps: Deps, user_id: String) -> StdResult<Binary> {
     // PII types listing requires Map prefix iteration which is complex
     // For now return empty list - this will be enhanced with Secret Network's encrypted queries
-    to_json_binary( &crate::msg::PiiListResponse {
+    to_json_binary(&crate::msg::PiiListResponse {
         user_id,
         pii_types: vec![],
     })
@@ -307,7 +338,7 @@ fn execute_enclave_decrypt(
     info: MessageInfo,
     user_id: String,
     pii_type: String,
-     _enclave_proof: Option<String>,
+    _enclave_proof: Option<String>,
 ) -> Result<Response> {
     // Check decryption policy
     let policy = DECRYPTION_POLICIES
@@ -321,7 +352,7 @@ fn execute_enclave_decrypt(
     // Verify policy
     match policy.policy.as_str() {
         "admin_only" => {
-            let config =  crate::state::CONFIG.load(deps.storage)?;
+            let config = crate::state::CONFIG.load(deps.storage)?;
             if info.sender != config.admin {
                 return Err(ContractError::Unauthorized(
                     "Decryption requires admin access".to_string(),
@@ -367,7 +398,7 @@ fn execute_enclave_register_key(
     verification_key: String,
     metadata: Option<String>,
 ) -> Result<Response> {
-    let config =  crate::state::CONFIG.load(deps.storage)?;
+    let config = crate::state::CONFIG.load(deps.storage)?;
 
     if info.sender != config.admin {
         return Err(ContractError::Unauthorized(
@@ -404,7 +435,7 @@ fn execute_enclave_attest(
     attestation_proof: String,
     nonce: Option<String>,
 ) -> Result<Response> {
-    let config =  crate::state::CONFIG.load(deps.storage)?;
+    let config = crate::state::CONFIG.load(deps.storage)?;
 
     if info.sender != config.admin {
         return Err(ContractError::Unauthorized(
@@ -441,7 +472,7 @@ fn execute_set_decryption_policy(
     policy: String,
     authorization: Option<Vec<String>>,
 ) -> Result<Response> {
-    let config =  crate::state::CONFIG.load(deps.storage)?;
+    let config = crate::state::CONFIG.load(deps.storage)?;
 
     if info.sender != config.admin {
         return Err(ContractError::Unauthorized(
@@ -503,11 +534,7 @@ fn execute_set_decryption_policy(
 /// - Migrar de versión beta a production
 /// - Actualizar configuración de PII Vault
 #[entry_point]
-pub fn migrate(
-    deps: DepsMut,
-    _env: Env,
-    msg: crate::msg::MigrateMsg,
-) -> Result<Response> {
+pub fn migrate(deps: DepsMut, _env: Env, msg: crate::msg::MigrateMsg) -> Result<Response> {
     // Update contract version
     cw2::set_contract_version(deps.storage, CONTRACT_NAME, &msg.new_version)?;
 

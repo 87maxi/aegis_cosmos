@@ -13,8 +13,8 @@ use crate::msg::{
     VoteSummaryResponse,
 };
 use crate::state::{
-    Proposal, ProposalStatus, Vote, CONFIG, MEMBER_WEIGHTS, NEXT_PROPOSAL_ID, PROPOSAL_SNAPSHOTS, PROPOSALS,
-    PROPOSAL_VOTES, TOTAL_VOTING_POWER,
+    Proposal, ProposalStatus, Vote, CONFIG, MEMBER_WEIGHTS, NEXT_PROPOSAL_ID, PROPOSALS,
+    PROPOSAL_SNAPSHOTS, PROPOSAL_VOTES, TOTAL_VOTING_POWER,
 };
 
 // Version del contrato
@@ -52,8 +52,14 @@ pub fn instantiate(
         .add_attribute("name", name_copy)
         .add_attribute("threshold_percent", msg.threshold_percent.to_string())
         .add_attribute("quorum_percent", msg.quorum_percent.to_string())
-        .add_attribute("voting_period_seconds", msg.voting_period_seconds.to_string())
-        .add_attribute("execution_delay_seconds", msg.execution_delay_seconds.to_string()))
+        .add_attribute(
+            "voting_period_seconds",
+            msg.voting_period_seconds.to_string(),
+        )
+        .add_attribute(
+            "execution_delay_seconds",
+            msg.execution_delay_seconds.to_string(),
+        ))
 }
 
 /// Submit governance proposal
@@ -128,8 +134,10 @@ fn execute_submit_proposal(
 
     // Create snapshot to prevent flash loan attacks
     // Snapshot captures total voting power at the moment of proposal submission
-    let total_voting_power = TOTAL_VOTING_POWER.may_load(deps.storage)?.unwrap_or(Uint128::zero());
-    
+    let total_voting_power = TOTAL_VOTING_POWER
+        .may_load(deps.storage)?
+        .unwrap_or(Uint128::zero());
+
     // Save snapshot metadata
     let snapshot = crate::state::ProposalSnapshot {
         proposal_id,
@@ -150,7 +158,10 @@ fn execute_submit_proposal(
         .add_attribute("voting_end_time", voting_end_time.to_string())
         .add_attribute("voting_start_time", voting_start_time.to_string())
         .add_attribute("quorum_percent", config.quorum_percent.to_string())
-        .add_attribute("execution_delay_seconds", config.execution_delay_seconds.to_string()))
+        .add_attribute(
+            "execution_delay_seconds",
+            config.execution_delay_seconds.to_string(),
+        ))
 }
 
 /// Vote on proposal / Votar en propuesta.
@@ -222,7 +233,7 @@ fn execute_vote(
     let _snapshot = PROPOSAL_SNAPSHOTS
         .load(deps.storage, proposal_id)
         .map_err(|_| ContractError::SnapshotNotFound(proposal_id))?;
-    
+
     // For now, we use the existing MEMBER_WEIGHTS for voting power
     // A more complete implementation would snapshot individual balances at proposal creation
     // This prevents flash loan attacks by ensuring voting weight is fixed at snapshot time
@@ -250,12 +261,15 @@ fn execute_vote(
     match vote {
         MsgVoteOption::Yes => proposal.yes_votes = proposal.yes_votes.saturating_add(weight),
         MsgVoteOption::No => proposal.no_votes = proposal.no_votes.saturating_add(weight),
-        MsgVoteOption::Abstain => proposal.abstain_votes = proposal.abstain_votes.saturating_add(weight),
+        MsgVoteOption::Abstain => {
+            proposal.abstain_votes = proposal.abstain_votes.saturating_add(weight)
+        }
     }
 
     // Update proposal status if voting period ended
     if env.block.time.seconds() >= proposal.voting_end_time {
-        proposal.status = check_proposal_status(&proposal, config.threshold_percent, config.quorum_percent);
+        proposal.status =
+            check_proposal_status(&proposal, config.threshold_percent, config.quorum_percent);
     }
 
     PROPOSALS.save(deps.storage, proposal_id, &proposal)?;
@@ -270,9 +284,14 @@ fn execute_vote(
 
 /// Check proposal status based on votes and quorum
 /// Returns status: VotingPeriod, Passed, Rejected, QuorumNotReached, Vetoed
-fn check_proposal_status(proposal: &Proposal, threshold_percent: u8, quorum_percent: u8) -> ProposalStatus {
+fn check_proposal_status(
+    proposal: &Proposal,
+    threshold_percent: u8,
+    quorum_percent: u8,
+) -> ProposalStatus {
     // Calculate total voting power (all votes cast)
-    let total_votes = proposal.yes_votes.u128() + proposal.no_votes.u128() + proposal.abstain_votes.u128();
+    let total_votes =
+        proposal.yes_votes.u128() + proposal.no_votes.u128() + proposal.abstain_votes.u128();
 
     // Check if quorum is reached (minimum participation required)
     // For now, use total votes as proxy for participation
@@ -313,12 +332,15 @@ fn execute_proposal(
     }
 
     // Check timelock - proposal can only be executed after execution_delay_seconds
-    let can_execute = env.block.time.seconds() >= proposal.voting_end_time + proposal.execution_delay_seconds;
+    let can_execute =
+        env.block.time.seconds() >= proposal.voting_end_time + proposal.execution_delay_seconds;
     if !can_execute {
-        let remaining_delay = proposal.voting_end_time + proposal.execution_delay_seconds - env.block.time.seconds();
-        return Err(ContractError::ProposalClosedMessage(
-            format!("Timelock not expired. Execution allowed after {} more seconds", remaining_delay)
-        ));
+        let remaining_delay =
+            proposal.voting_end_time + proposal.execution_delay_seconds - env.block.time.seconds();
+        return Err(ContractError::ProposalClosedMessage(format!(
+            "Timelock not expired. Execution allowed after {} more seconds",
+            remaining_delay
+        )));
     }
 
     // TODO: Execute proposal actions (interact with other contracts)
@@ -333,7 +355,10 @@ fn execute_proposal(
         .add_attribute("action", "execute_proposal")
         .add_attribute("proposal_id", proposal_id.to_string())
         .add_attribute("executor", info.sender.to_string())
-        .add_attribute("execution_delay_sec", proposal.execution_delay_seconds.to_string()))
+        .add_attribute(
+            "execution_delay_sec",
+            proposal.execution_delay_seconds.to_string(),
+        ))
 }
 
 /// Close proposal
@@ -358,7 +383,8 @@ fn execute_close(
 
     // If voting period hasn't ended, calculate final status
     if proposal.status == ProposalStatus::VotingPeriod {
-        proposal.status = check_proposal_status(&proposal, config.threshold_percent, config.quorum_percent);
+        proposal.status =
+            check_proposal_status(&proposal, config.threshold_percent, config.quorum_percent);
     }
 
     proposal.status = ProposalStatus::Closed;
@@ -470,7 +496,10 @@ fn execute_update_execution_delay(
 
     Ok(Response::new()
         .add_attribute("action", "update_execution_delay")
-        .add_attribute("execution_delay_seconds", execution_delay_seconds.to_string()))
+        .add_attribute(
+            "execution_delay_seconds",
+            execution_delay_seconds.to_string(),
+        ))
 }
 
 /// Veto an approved proposal (requires multisig)
@@ -528,9 +557,10 @@ fn execute_cancel_proposal(
 
     // Can only cancel during VotingPeriod
     if proposal.status != ProposalStatus::VotingPeriod {
-        return Err(ContractError::ProposalClosedMessage(
-            format!("Can only cancel proposals in VotingPeriod, current: {:?}", proposal.status)
-        ));
+        return Err(ContractError::ProposalClosedMessage(format!(
+            "Can only cancel proposals in VotingPeriod, current: {:?}",
+            proposal.status
+        )));
     }
 
     // Only creator can cancel (using sender as proposal creator reference)
@@ -704,10 +734,9 @@ pub fn execute(
             description,
             actions,
         } => execute_submit_proposal(deps, env, info, title, description, actions),
-        crate::msg::ExecuteMsg::Vote {
-            proposal_id,
-            vote,
-        } => execute_vote(deps, env, info, proposal_id, vote),
+        crate::msg::ExecuteMsg::Vote { proposal_id, vote } => {
+            execute_vote(deps, env, info, proposal_id, vote)
+        }
         crate::msg::ExecuteMsg::Execute { proposal_id } => {
             execute_proposal(deps, env, info, proposal_id)
         }
@@ -991,7 +1020,7 @@ mod tests {
             description: "AEGIS Governance DAO".to_string(),
             threshold_percent: 50,
             quorum_percent: 20,
-            voting_period_seconds: 86400, // 1 day
+            voting_period_seconds: 86400,  // 1 day
             execution_delay_seconds: 3600, // 1 hour
             initial_admin: "admin".to_string(),
         };
@@ -1075,12 +1104,7 @@ mod tests {
         };
 
         let info_submit = info.clone();
-        let result = execute(
-            deps.as_mut(),
-            env.clone(),
-            info_submit,
-            submit_msg,
-        );
+        let result = execute(deps.as_mut(), env.clone(), info_submit, submit_msg);
         assert!(result.is_ok());
 
         // Vote yes
@@ -1146,7 +1170,9 @@ mod tests {
         let _result = instantiate(deps.as_mut(), env.clone(), info.clone(), msg).unwrap();
 
         // Update threshold
-        let update_msg = crate::msg::ExecuteMsg::UpdateThreshold { threshold_percent: 75 };
+        let update_msg = crate::msg::ExecuteMsg::UpdateThreshold {
+            threshold_percent: 75,
+        };
 
         let env = cosmwasm_std::Env {
             block: cosmwasm_std::BlockInfo {
@@ -1230,12 +1256,7 @@ mod tests {
             funds: vec![],
         };
 
-        let result = execute(
-            deps.as_mut(),
-            env,
-            info_non_admin,
-            register_msg,
-        );
+        let result = execute(deps.as_mut(), env, info_non_admin, register_msg);
         assert!(result.is_err());
     }
 }

@@ -9,14 +9,13 @@
 //!
 //! Esta implementación es completa y no requiere feature flags para IBC v3 API
 
+use ark_serialize::CanonicalDeserialize;
+use base64::Engine;
 use cosmwasm_std::{
-    from_json, Ibc3ChannelOpenResponse, IbcBasicResponse, IbcChannelCloseMsg,
-    IbcChannelConnectMsg, IbcChannelOpenMsg, IbcOrder, IbcPacket,
-    IbcReceiveResponse, Response, DepsMut, Env,
+    from_json, DepsMut, Env, Ibc3ChannelOpenResponse, IbcBasicResponse, IbcChannelCloseMsg,
+    IbcChannelConnectMsg, IbcChannelOpenMsg, IbcOrder, IbcPacket, IbcReceiveResponse, Response,
 };
 use serde::{Deserialize, Serialize};
-use base64::Engine;
-use ark_serialize::CanonicalDeserialize;
 
 use crate::contract::bytes_to_fr;
 use crate::error::ContractError;
@@ -77,7 +76,10 @@ pub fn ibc_channel_connect(
         .add_attribute("action", "ibc_channel_connect")
         .add_attribute("channel_id", &channel.endpoint.channel_id)
         .add_attribute("connection_id", &channel.connection_id)
-        .add_attribute("counterparty_endpoint", &channel.counterparty_endpoint.channel_id)
+        .add_attribute(
+            "counterparty_endpoint",
+            &channel.counterparty_endpoint.channel_id,
+        )
         .add_attribute("status", "connected"))
 }
 
@@ -218,7 +220,7 @@ pub fn ibc_packet_timeout(
 /// Extracted from execute_verify_proof for reuse in IBC handlers
 fn execute_verify_proof_internal(
     deps: DepsMut,
-    _env: &Env,  // Changed from owned Env to reference
+    _env: &Env, // Changed from owned Env to reference
     proof: &str,
     inputs: &[String],
     algorithm_version: &str,
@@ -229,10 +231,11 @@ fn execute_verify_proof_internal(
         .map_err(|e| ContractError::InvalidProof(format!("Failed to decode proof: {}", e)))?;
 
     // Deserialize proof
-    let proof_obj = ark_groth16::Proof::<ark_bn254::Bn254>::deserialize_uncompressed(
-        &mut &proof_bytes[..],
-    )
-    .map_err(|e| ContractError::InvalidProof(format!("Failed to deserialize proof: {}", e)))?;
+    let proof_obj =
+        ark_groth16::Proof::<ark_bn254::Bn254>::deserialize_uncompressed(&mut &proof_bytes[..])
+            .map_err(|e| {
+                ContractError::InvalidProof(format!("Failed to deserialize proof: {}", e))
+            })?;
 
     // Load verification key (use default if not found)
     let key_entry = match VERIFICATION_KEYS.load(deps.storage, algorithm_version.to_string()) {
@@ -241,7 +244,9 @@ fn execute_verify_proof_internal(
             // Load config and use default key
             let config = CONFIG.load(deps.storage)?;
             let default_key = config.default_verification_key.ok_or_else(|| {
-                ContractError::VerificationKeyNotFound("No default verification key set".to_string())
+                ContractError::VerificationKeyNotFound(
+                    "No default verification key set".to_string(),
+                )
             })?;
 
             crate::state::VerificationKeyEntry {
@@ -257,12 +262,18 @@ fn execute_verify_proof_internal(
     // Decode verification key
     let vk_bytes = base64::engine::general_purpose::STANDARD
         .decode(&key_entry.verification_key)
-        .map_err(|e| ContractError::InvalidProof(format!("Failed to decode verification key: {}", e)))?;
+        .map_err(|e| {
+            ContractError::InvalidProof(format!("Failed to decode verification key: {}", e))
+        })?;
 
-    let verifying_key = ark_groth16::VerifyingKey::<ark_bn254::Bn254>::deserialize_uncompressed(
-        &mut &vk_bytes[..],
-    )
-    .map_err(|e| ContractError::ArkworksError(format!("Failed to deserialize verification key: {}", e)))?;
+    let verifying_key =
+        ark_groth16::VerifyingKey::<ark_bn254::Bn254>::deserialize_uncompressed(&mut &vk_bytes[..])
+            .map_err(|e| {
+                ContractError::ArkworksError(format!(
+                    "Failed to deserialize verification key: {}",
+                    e
+                ))
+            })?;
 
     // Convert inputs to field elements
     let public_inputs: Vec<ark_bn254::Fr> = inputs

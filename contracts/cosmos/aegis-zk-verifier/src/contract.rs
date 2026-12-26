@@ -7,8 +7,8 @@ use ark_std::vec::Vec;
 use base64::{engine::general_purpose, Engine};
 use cosmwasm_std::{
     entry_point, to_json_binary, Binary, Deps, DepsMut, Env, Ibc3ChannelOpenResponse,
-    IbcChannelCloseMsg, IbcChannelConnectMsg, IbcChannelOpenMsg, IbcPacket,
-    IbcReceiveResponse, IbcAcknowledgement, MessageInfo, Response, StdResult,
+    IbcAcknowledgement, IbcChannelCloseMsg, IbcChannelConnectMsg, IbcChannelOpenMsg, IbcPacket,
+    IbcReceiveResponse, MessageInfo, Response, StdResult,
 };
 use cw2::set_contract_version;
 
