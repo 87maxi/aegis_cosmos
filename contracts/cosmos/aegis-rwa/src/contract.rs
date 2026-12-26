@@ -15,9 +15,11 @@ use crate::state::{ALLOWANCES, BALANCES, COMPLIANCE_STATUS, CONFIG, PAUSED};
 const CONTRACT_NAME: &str = "aegis-rwa";
 const CONTRACT_VERSION: &str = "0.1.0";
 
-// Compliance expiry: 1 year
-const DEFAULT_KYC_TTL_SECONDS: u64 = 365 * 24 * 60 * 60;
-const DEFAULT_AML_TTL_SECONDS: u64 = 365 * 24 * 60 * 60;
+// Compliance TTL constants - 1 year in seconds
+const COMPLIANCE_TTL_DAYS: u64 = 365;
+const SECONDS_PER_DAY: u64 = 24 * 60 * 60;
+const DEFAULT_KYC_TTL_SECONDS: u64 = COMPLIANCE_TTL_DAYS * SECONDS_PER_DAY;
+const DEFAULT_AML_TTL_SECONDS: u64 = COMPLIANCE_TTL_DAYS * SECONDS_PER_DAY;
 
 #[entry_point]
 pub fn instantiate(
@@ -1247,6 +1249,7 @@ fn execute_burn_from(
 /// - Actualizar contract después de parche de seguridad
 /// - Migrar de versión beta a production
 /// - Actualizar configuración de compliance
+#[entry_point]
 pub fn migrate(
     deps: DepsMut,
     _env: Env,

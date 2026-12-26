@@ -8,15 +8,15 @@
 export const NetworkConfig = {
   // Solana Configuration
   SOLANA: {
-    RPC_URL: process.env.NEXT_PUBLIC_SOLANA_RPC_URL || 'http://127.0.0.1:8899',
+    RPC_URL: process.env.NEXT_PUBLIC_SOLANA_RPC_URL || '',
     CLUSTER: process.env.NEXT_PUBLIC_SOLANA_CLUSTER || 'devnet',
   },
 
   // Cosmos Configuration
   COSMOS: {
-    RPC_URL: process.env.NEXT_PUBLIC_COSMOS_RPC_URL || 'http://127.0.0.1:26657',
-    LCD_URL: process.env.NEXT_PUBLIC_COSMOS_LCD_URL || 'http://127.0.0.1:1317',
-    CHAIN_ID: process.env.NEXT_PUBLIC_COSMOS_CHAIN_ID || 'aegis-local',
+    RPC_URL: process.env.NEXT_PUBLIC_COSMOS_RPC_URL || '',
+    LCD_URL: process.env.NEXT_PUBLIC_COSMOS_LCD_URL || '',
+    CHAIN_ID: process.env.NEXT_PUBLIC_COSMOS_CHAIN_ID || '',
   },
 
   // Secret Network Configuration
@@ -26,15 +26,15 @@ export const NetworkConfig = {
 
   // Juno Network (Optional)
   JUNO: {
-    RPC_URL: process.env.NEXT_PUBLIC_JUNO_RPC_URL || 'http://127.0.0.1:26657',
-    LCD_URL: process.env.NEXT_PUBLIC_JUNO_LCD_URL || 'http://127.0.0.1:1317',
+    RPC_URL: process.env.NEXT_PUBLIC_JUNO_RPC_URL || '',
+    LCD_URL: process.env.NEXT_PUBLIC_JUNO_LCD_URL || '',
     CHAIN_ID: process.env.NEXT_PUBLIC_JUNO_CHAIN_ID || 'juno-1',
   },
 
   // Stargaze Network (Optional)
   STARGAZE: {
-    RPC_URL: process.env.NEXT_PUBLIC_STARGAZE_RPC_URL || 'http://127.0.0.1:26657',
-    LCD_URL: process.env.NEXT_PUBLIC_STARGAZE_LCD_URL || 'http://127.0.0.1:1317',
+    RPC_URL: process.env.NEXT_PUBLIC_STARGAZE_RPC_URL || '',
+    LCD_URL: process.env.NEXT_PUBLIC_STARGAZE_LCD_URL || '',
     CHAIN_ID: process.env.NEXT_PUBLIC_STARGAZE_CHAIN_ID || 'stars-1',
   },
 
@@ -153,4 +153,52 @@ export const ConfigUtils = {
     }
     return addresses
   },
+}
+
+/**
+ * Network Configuration Validation
+ * Ensures required environment variables are set before runtime
+ */
+export function validateNetworkConfig(): {
+  valid: boolean
+  errors: string[]
+  warnings: string[]
+} {
+  const errors: string[] = []
+  const warnings: string[] = []
+
+  // Check required endpoints
+  if (!NetworkConfig.SOLANA.RPC_URL) {
+    errors.push('SOLANA_RPC_URL is not configured')
+    warnings.push('Solana features will not be available')
+  }
+
+  if (!NetworkConfig.COSMOS.RPC_URL) {
+    errors.push('COSMOS_RPC_URL is not configured')
+    warnings.push('Cosmos features will not be available')
+  }
+
+  if (!NetworkConfig.COSMOS.LCD_URL) {
+    errors.push('COSMOS_LCD_URL is not configured')
+    warnings.push('Cosmos REST API will not be available')
+  }
+
+  // Optional warnings
+  if (!NetworkConfig.SECRET.URL) {
+    warnings.push('Secret Network is not configured (PII Vault unavailable)')
+  }
+
+  // Check contract addresses
+  const requiredContracts = ['COSMOS_RWA', 'COSMOS_ZK_VERIFIER', 'COSMOS_NULLIFIER', 'COSMOS_GOVERNANCE']
+  for (const contract of requiredContracts) {
+    if (!NetworkConfig.CONTRACTS[contract as keyof typeof NetworkConfig.CONTRACTS]) {
+      warnings.push(`${contract} contract address not configured`)
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings,
+  }
 }
