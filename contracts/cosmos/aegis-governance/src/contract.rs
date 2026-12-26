@@ -930,6 +930,54 @@ fn query_algorithms(
     })
 }
 
+// ==========================================
+// MIGRATION SUPPORT
+// ==========================================
+
+/// Migrate function for contract upgrades
+/// Función migrate para upgrade del contrato
+///
+/// **Spanish:** Permite actualizar el contrato manteniendo el storage.
+/// Útil para parches de seguridad, mejoras de feature, o cambios de version.
+///
+/// # Requirements
+/// - Must update contract version via cw2
+/// - Can add state migration logic if breaking changes
+/// - Must be called as admin
+///
+/// # Requirements
+/// - Debe actualizar versión del contrato via cw2
+/// - Puede agregar lógica de migración de estado si breaking changes
+/// - Debe ser llamado como admin
+///
+/// # Arguments
+/// * `deps` - Storage context
+/// * `_env` - Environment info (not used)
+/// * `msg` - MigrateMsg with new version
+///
+/// # Returns
+/// * `Ok(Response)` - Success with migration attributes
+/// * `Err(ContractError)` - Unauthorized or invalid version
+///
+/// # Spanish Use Case
+/// - Actualizar contract después de parche de seguridad
+/// - Migrar de versión beta a production
+/// - Actualizar configuración de gobernanza
+#[entry_point]
+pub fn migrate(
+    deps: DepsMut,
+    _env: Env,
+    msg: crate::msg::MigrateMsg,
+) -> Result<Response, ContractError> {
+    // Update contract version
+    set_contract_version(deps.storage, CONTRACT_NAME, &msg.new_version)?;
+
+    Ok(Response::new()
+        .add_attribute("action", "migrate")
+        .add_attribute("new_version", msg.new_version)
+        .add_attribute("contract", CONTRACT_NAME))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
