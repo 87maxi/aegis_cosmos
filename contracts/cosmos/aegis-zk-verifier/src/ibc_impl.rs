@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::contract::bytes_to_fr;
 use crate::error::ContractError;
 use crate::ibc::IbcPacketData;
-use crate::state::{CONFIG, VERIFICATION_KEYS};
+use crate::state::{CONFIG, PENDING_VERIFICATIONS, VERIFICATION_KEYS};
 
 /// Acknowledgement response for IBC packet
 #[derive(Serialize, Deserialize)]
@@ -173,43 +173,86 @@ pub fn ibc_packet_receive(
 /// IBC Packet Ack - Acknowledgement de packet recibido
 /// Se llama cuando recibimos el ack del counterparty para un packet enviado
 pub fn ibc_packet_ack(
-    _deps: DepsMut,
+    deps: DepsMut,
     env: Env,
     packet: IbcPacket,
-    _acknowledgement: Vec<u8>,
+    acknowledgement: Vec<u8>,
 ) -> Result<Response, ContractError> {
     // Parse original packet data
     let packet_data: IbcPacketData = from_json(&packet.data)
         .map_err(|e| ContractError::IbcError(format!("Failed to parse packet data: {}", e)))?;
 
+    // Parse acknowledgement
+    let ack: IbcAckResponse = from_json(&acknowledgement)
+        .map_err(|e| ContractError::IbcError(format!("Failed to parse ack: {}", e)))?;
+
+    // Rollback: eliminar de PENDING_VERIFICATIONS
+    let key = (packet.src.channel_id.clone(), packet.sequence);
+    PENDING_VERIFICATIONS.remove(deps.storage, key.clone());
+
+    // Store verification result for audit trail
+    let result = crate::state::VerificationResult {
+        status: match ack.verification_status.as_str() {
+            "valid" => crate::state::VerificationStatus::Valid,
+            "invalid" => crate::state::VerificationStatus::Invalid,
+            _ => crate::state::VerificationStatus::Invalid,
+        },
+        verified_at: env.block.time.seconds(),
+        details: Some(format!("Status: {}", ack.verification_status)),
+    };
+    crate::state::VERIFICATION_RESULTS.save(deps.storage, key.clone(), &result)?;
+
     Ok(Response::new()
         .add_attribute("action", "ibc_packet_ack")
         .add_attribute("channel_id", &packet.src.channel_id)
-        .add_attribute("packet_id", packet.sequence.to_string())
+        .add_attribute("packet_sequence", packet.sequence.to_string())
         .add_attribute("algorithm_version", &packet_data.algorithm_version)
         .add_attribute("sender", &packet_data.sender)
-        .add_attribute("status", "ack_success")
+        .add_attribute("status", ack.verification_status)
         .add_attribute("timestamp", env.block.time.seconds().to_string()))
 }
 
 /// IBC Packet Timeout - Timeout de packet no entregado
 /// Se llama cuando un packet enviado expira sin ack
+/// Implementa rollback completo del estado pendiente
 pub fn ibc_packet_timeout(
-    _deps: DepsMut,
+    deps: DepsMut,
     env: Env,
     packet: IbcPacket,
 ) -> Result<Response, ContractError> {
     let packet_data: IbcPacketData = from_json(&packet.data)
         .map_err(|e| ContractError::IbcError(format!("Failed to parse packet data: {}", e)))?;
 
-    // Log timeout event (CosmWasm 1.5 API limitation)
-    Ok(Response::new()
-        .add_attribute("action", "ibc_packet_timeout")
-        .add_attribute("channel_id", &packet.src.channel_id)
-        .add_attribute("packet_id", packet.sequence.to_string())
-        .add_attribute("algorithm_version", &packet_data.algorithm_version)
-        .add_attribute("sender", &packet_data.sender)
-        .add_attribute("timestamp", env.block.time.seconds().to_string()))
+    // Rollback: eliminar de PENDING_VERIFICATIONS
+    let key = (packet.src.channel_id.clone(), packet.sequence);
+
+    if PENDING_VERIFICATIONS.may_load(deps.storage, key.clone())?.is_some() {
+        PENDING_VERIFICATIONS.remove(deps.storage, key.clone());
+
+        // Store rollback event for audit
+        let result = crate::state::VerificationResult {
+            status: crate::state::VerificationStatus::Invalid,
+            verified_at: env.block.time.seconds(),
+            details: Some("Timeout rolled back".to_string()),
+        };
+        crate::state::VERIFICATION_RESULTS.save(deps.storage, key.clone(), &result)?;
+
+        Ok(Response::new()
+            .add_attribute("action", "ibc_packet_timeout")
+            .add_attribute("channel_id", &packet.src.channel_id)
+            .add_attribute("packet_sequence", packet.sequence.to_string())
+            .add_attribute("algorithm_version", &packet_data.algorithm_version)
+            .add_attribute("sender", &packet_data.sender)
+            .add_attribute("status", "rolled_back")
+            .add_attribute("timestamp", env.block.time.seconds().to_string()))
+    } else {
+        // Paquete no estaba pendiente (ya fue procesado o nunca existió)
+        Ok(Response::new()
+            .add_attribute("action", "ibc_packet_timeout")
+            .add_attribute("channel_id", &packet.src.channel_id)
+            .add_attribute("packet_sequence", packet.sequence.to_string())
+            .add_attribute("status", "no_pending_state"))
+    }
 }
 
 // ==========================================
