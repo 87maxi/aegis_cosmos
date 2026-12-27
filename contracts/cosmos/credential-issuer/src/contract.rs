@@ -5,7 +5,6 @@ use cosmwasm_std::{
     Uint128,
 };
 use cw2::set_contract_version;
-use sha2::Sha256;
 
 use crate::error::ContractError;
 use crate::msg::{

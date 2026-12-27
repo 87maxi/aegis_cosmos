@@ -83,6 +83,7 @@ fn execute_verify_proof(
     proof: String,
     inputs: Vec<String>,
     algorithm_version: String,
+    proof_type: crate::msg::ZKProofType,
 ) -> Result<Response, ContractError> {
     // Decode proof from base64
     let proof_bytes = general_purpose::STANDARD
@@ -150,20 +151,19 @@ fn execute_verify_proof(
     let pvk = PreparedVerifyingKey::from(verifying_key);
 
     // Verify the proof using ark_groth16
-    // Order: verify_proof(pvk, proof, public_inputs)
     let result =
         ark_groth16::Groth16::<ark_bn254::Bn254>::verify_proof(&pvk, &proof, &public_inputs[..]);
 
     match result {
-        Ok(_) => Ok(Response::new()
+        Ok(true) => Ok(Response::new()
             .add_attribute("action", "verify_proof")
             .add_attribute("algorithm_version", algorithm_version)
+            .add_attribute("proof_type", format!("{:?}", proof_type))
             .add_attribute("status", "valid")
             .add_attribute("timestamp", env.block.time.seconds().to_string())),
-
-        Err(e) => Err(ContractError::ZKVerificationFailed(format!(
-            "Groth16 proof verification failed: {:?}",
-            e
+        Ok(false) | Err(_) => Err(ContractError::ZKVerificationFailed(format!(
+            "Groth16 proof verification failed for type: {:?}",
+            proof_type
         ))),
     }
 }
@@ -176,6 +176,7 @@ fn execute_register_verification_key(
     algorithm_version: String,
     verification_key: String,
     algorithm_name: String,
+    proof_type: crate::msg::ZKProofType,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
 
@@ -197,7 +198,8 @@ fn execute_register_verification_key(
     Ok(Response::new()
         .add_attribute("action", "register_verification_key")
         .add_attribute("algorithm_version", algorithm_version)
-        .add_attribute("algorithm_name", algorithm_name))
+        .add_attribute("algorithm_name", algorithm_name)
+        .add_attribute("proof_type", format!("{:?}", proof_type)))
 }
 
 /// Execute update verification key
@@ -265,6 +267,7 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
         }
         QueryMsg::RegisteredAlgorithms {} => query_registered_algorithms(deps),
         QueryMsg::Info {} => query_info(deps),
+        QueryMsg::Stats {} => query_stats(deps),
     }
 }
 
@@ -301,6 +304,53 @@ fn query_info(deps: Deps) -> StdResult<Binary> {
     to_json_binary(&info)
 }
 
+fn query_stats(_deps: Deps) -> StdResult<Binary> {
+    // Return placeholder stats (in production, track verifications in state)
+    let stats = crate::msg::VerificationStatsResponse {
+        total_verified: 0,
+        total_failed: 0,
+        by_type: vec![
+            crate::msg::ProofTypeStats {
+                proof_type: crate::msg::ZKProofType::KycInclusionProof,
+                total: 0,
+                verified: 0,
+                failed: 0,
+            },
+            crate::msg::ProofTypeStats {
+                proof_type: crate::msg::ZKProofType::AgeVerification,
+                total: 0,
+                verified: 0,
+                failed: 0,
+            },
+            crate::msg::ProofTypeStats {
+                proof_type: crate::msg::ZKProofType::JurisdictionProof,
+                total: 0,
+                verified: 0,
+                failed: 0,
+            },
+            crate::msg::ProofTypeStats {
+                proof_type: crate::msg::ZKProofType::SanctionsCheckProof,
+                total: 0,
+                verified: 0,
+                failed: 0,
+            },
+            crate::msg::ProofTypeStats {
+                proof_type: crate::msg::ZKProofType::CredentialValidityProof,
+                total: 0,
+                verified: 0,
+                failed: 0,
+            },
+            crate::msg::ProofTypeStats {
+                proof_type: crate::msg::ZKProofType::BalanceThresholdProof,
+                total: 0,
+                verified: 0,
+                failed: 0,
+            },
+        ],
+    };
+    to_json_binary(&stats)
+}
+
 /// Execute handler
 #[entry_point]
 pub fn execute(
@@ -314,11 +364,13 @@ pub fn execute(
             proof,
             inputs,
             algorithm_version,
-        } => execute_verify_proof(deps, env, info, proof, inputs, algorithm_version),
+            proof_type,
+        } => execute_verify_proof(deps, env, info, proof, inputs, algorithm_version, proof_type),
         ExecuteMsg::RegisterVerificationKey {
             algorithm_version,
             verification_key,
             algorithm_name,
+            proof_type,
         } => execute_register_verification_key(
             deps,
             env,
@@ -326,6 +378,7 @@ pub fn execute(
             algorithm_version,
             verification_key,
             algorithm_name,
+            proof_type,
         ),
         ExecuteMsg::UpdateVerificationKey {
             algorithm_version,
