@@ -30,16 +30,16 @@ cw-multi-test = "1.1"
 thiserror = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 
-# Arkworks (ZK cryptography) - Updated for compatibility
-ark-ff = "0.4"
-ark-ec = "0.4"
-ark-groth16 = "0.4"
-ark-bn254 = "0.4"
-ark-serialize = "0.4"
-ark-std = "0.4"
+# Arkworks (ZK cryptography) - Updated for security patches
+ark-ff = "0.5"
+ark-ec = "0.5"
+ark-groth16 = "0.5"
+ark-bn254 = "0.5"
+ark-serialize = "0.5"
+ark-std = "0.5"
 
-# General crypto
-ed25519-dalek = "2.0"
+# General crypto - Updated versions
+ed25519-dalek = "2.1"
 sha2 = "0.10"
 sha3 = "0.10"
 hex = "0.4"
