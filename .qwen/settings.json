@@ -25,5 +25,19 @@
   },
   "experimental": {
     "agentTeam": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(complete *)",
+      "Bash(configuration: *)",
+      "Bash(dashboard *)",
+      "Bash(1. *)",
+      "Bash(2. *)",
+      "Bash(3. *)",
+      "Bash(4. *)",
+      "Bash(*last *)",
+      "Bash(*version: *)",
+      "Bash(eof)"
+    ]
   }
 }
