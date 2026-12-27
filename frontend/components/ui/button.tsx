@@ -19,11 +19,17 @@ const buttonVariants = cva(
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         glow:
-          "bg-primary text-primary-foreground shadow-[0_0_20px_rgba(139,92,246,0.5)] hover:shadow-[0_0_30px_rgba(139,92,246,0.7)] hover:scale-[1.02] active:scale-[0.98]",
+          "bg-primary text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)_/0.5)] hover:shadow-[0_0_30px_hsl(var(--primary)_/0.7)] hover:scale-[1.02] active:scale-[0.98]",
         shimmer:
           "relative overflow-hidden bg-gradient-to-r from-primary via-secondary to-accent bg-[length:200%_100%] animate-shimmer text-primary-foreground",
         neon:
-          "border border-primary/50 bg-primary/10 text-primary shadow-[0_0_10px_rgba(139,92,246,0.3)] hover:bg-primary/20 hover:shadow-[0_0_20px_rgba(139,92,246,0.5)]",
+          "border border-primary/50 bg-primary/10 text-primary shadow-[0_0_10px_hsl(var(--primary)_/0.3)] hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)_/0.5)]",
+        success:
+          "bg-success text-success-foreground shadow-md hover:bg-success/90",
+        warning:
+          "bg-warning text-warning-foreground shadow-md hover:bg-warning/90",
+        info:
+          "bg-info text-info-foreground shadow-md hover:bg-info/90",
       },
       size: {
         default: "h-10 px-4 py-2",

@@ -118,7 +118,9 @@ export class AegisAssetRegistrySDK {
    * @returns Contract address
    */
   private getContractAddress(): string {
-    return NetworkConfig.CONTRACTS.COSMOS_RWA
+    // For RWA asset registry, we use the governance contract
+    // In production, this should be a dedicated contract
+    return NetworkConfig.CONTRACTS.COSMOS_GOVERNANCE
   }
 
   /**

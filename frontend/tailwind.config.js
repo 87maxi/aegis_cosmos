@@ -43,16 +43,36 @@ module.exports = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Web3 Institutional palette extensions
+        success: {
+          light: "hsl(var(--success-light))",
+          DEFAULT: "hsl(var(--success))",
+          dark: "hsl(var(--success-dark))",
+        },
+        warning: {
+          light: "hsl(var(--warning-light))",
+          DEFAULT: "hsl(var(--warning))",
+          dark: "hsl(var(--warning-dark))",
+        },
+        info: {
+          light: "hsl(var(--info-light))",
+          DEFAULT: "hsl(var(--info))",
+          dark: "hsl(var(--info-dark))",
+        },
       },
       fontFamily: {
-        display: ['var(--font-display)', 'Orbitron', 'sans-serif'],
-        body: ['var(--font-body)', 'Space Grotesk', 'sans-serif'],
-        mono: ['var(--font-mono)', 'Fira Code', 'monospace'],
+        display: ['var(--font-display)', 'Sora', 'sans-serif'],
+        body: ['var(--font-body)', 'Inter', 'sans-serif'],
+        mono: ['var(--font-mono)', 'JetBrains Mono', 'monospace'],
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
-        'cyber-grid': "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239C92AC' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")",
+        'gradient-primary': 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 50%, hsl(var(--accent)) 100%)',
+        'gradient-dark': 'linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--background)) 100%)',
+        'gradient-mesh-1': 'radial-gradient(ellipse 60% 40% at 20% 30%, rgba(79, 70, 229, 0.15) 0%, transparent 60%)',
+        'gradient-mesh-2': 'radial-gradient(ellipse 50% 35% at 80% 20%, rgba(168, 85, 247, 0.12) 0%, transparent 60%)',
+        'gradient-mesh-3': 'radial-gradient(ellipse 55% 45% at 30% 80%, rgba(6, 182, 212, 0.12) 0%, transparent 60%)',
       },
       animation: {
         'gradient': 'gradient-shift 15s ease infinite',
@@ -68,27 +88,24 @@ module.exports = {
         'cosmic-pulse': 'cosmic-pulse 8s ease-in-out infinite',
         'nebula-flow': 'nebula-flow 20s ease-in-out infinite',
         'star-twinkle': 'star-twinkle 4s ease-in-out infinite',
+        'bounce-subtle': 'bounce-subtle 2s ease-in-out infinite',
+        'spin-slow': 'spin 8s linear infinite',
+        'wiggle': 'wiggle 1s ease-in-out infinite',
       },
       keyframes: {
         'gradient-shift': {
-          '0%': {
-            'background-position': '0% 50%',
-          },
-          '50%': {
-            'background-position': '100% 50%',
-          },
-          '100%': {
-            'background-position': '0% 50%',
-          },
+          '0%': { 'background-position': '0% 50%' },
+          '50%': { 'background-position': '100% 50%' },
+          '100%': { 'background-position': '0% 50%' },
         },
         'glow-pulse': {
-          '0%, 100%': { 
-            opacity: '1', 
-            boxShadow: '0 0 20px hsl(var(--primary-glow) / 0.3), 0 0 40px hsl(var(--primary-glow) / 0.2), 0 0 60px hsl(var(--primary-glow) / 0.1)' 
+          '0%, 100%': {
+            opacity: '1',
+            boxShadow: '0 0 20px hsl(var(--primary-glow) / 0.3), 0 0 40px hsl(var(--primary-glow) / 0.2), 0 0 60px hsl(var(--primary-glow) / 0.1)',
           },
-          '50%': { 
-            opacity: '.7', 
-            boxShadow: '0 0 30px hsl(var(--primary-glow) / 0.5), 0 0 60px hsl(var(--primary-glow) / 0.3), 0 0 80px hsl(var(--primary-glow) / 0.2)' 
+          '50%': {
+            opacity: '.7',
+            boxShadow: '0 0 30px hsl(var(--primary-glow) / 0.5), 0 0 60px hsl(var(--primary-glow) / 0.3), 0 0 80px hsl(var(--primary-glow) / 0.2)',
           },
         },
         'slide-up': {
@@ -151,6 +168,18 @@ module.exports = {
             transform: 'scale(1.2)',
           },
         },
+        'bounce-subtle': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-5px)' },
+        },
+        'spin-slow': {
+          '0%': { transform: 'rotate(0deg)' },
+          '100%': { transform: 'rotate(360deg)' },
+        },
+        wiggle: {
+          '0%, 100%': { transform: 'rotate(-3deg)' },
+          '50%': { transform: 'rotate(3deg)' },
+        },
       },
       spacing: {
         '18': '4.5rem',
@@ -175,10 +204,6 @@ module.exports = {
         'depth-1': '0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.15)',
         'depth-2': '0 2px 4px rgba(0, 0, 0, 0.4), 0 3px 8px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.2)',
         'depth-3': '0 4px 8px rgba(0, 0, 0, 0.5), 0 6px 16px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25)',
-      },
-      backgroundImage: {
-        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
       },
     },
   },

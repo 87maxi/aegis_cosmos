@@ -32,6 +32,8 @@ export interface ConnectedWallet {
 
 export interface WalletContextType {
   wallet: ConnectedWallet
+  address: string | null
+  chainId: string | null
   connectEVM: () => Promise<void>
   connectCosmos: () => Promise<void>
   connectSolana: () => Promise<void>
@@ -428,6 +430,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const providerValue = {
     wallet,
+    address: wallet.address,
+    chainId: wallet.chainId,
     connectEVM,
     connectCosmos,
     connectSolana,
