@@ -16,6 +16,7 @@ use crate::error::ContractError;
 use crate::ibc_impl;
 use crate::msg::{ExecuteMsg, InfoResponse, InstantiateMsg, QueryMsg};
 use crate::state::{VerificationKeyEntry, CONFIG, VERIFICATION_KEYS};
+use crate::msg::{AuditLogsResponse, IbcAuditLog as PublicIbcAuditLog, PendingVerificationResponse, VerificationResultResponse};
 
 // Version del contrato
 
@@ -384,6 +385,14 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
         QueryMsg::RegisteredAlgorithms {} => query_registered_algorithms(deps),
         QueryMsg::Info {} => query_info(deps),
         QueryMsg::Stats {} => query_stats(deps),
+        QueryMsg::AuditLogs { start_after, limit } => query_audit_logs(deps, start_after, limit),
+        QueryMsg::AuditLog { id } => query_audit_log(deps, id),
+        QueryMsg::PendingVerification { channel_id, sequence } => {
+            query_pending_verification(deps, channel_id, sequence)
+        }
+        QueryMsg::VerificationResult { channel_id, sequence } => {
+            query_verification_result(deps, channel_id, sequence)
+        }
     }
 }
 
@@ -467,6 +476,124 @@ fn query_stats(_deps: Deps) -> StdResult<Binary> {
     to_json_binary(&stats)
 }
 
+/// Query audit logs with pagination
+fn query_audit_logs(
+    deps: Deps,
+    start_after: Option<u64>,
+    limit: Option<u32>,
+) -> StdResult<Binary> {
+    use cosmwasm_std::Order;
+    use cw_storage_plus::Bound;
+
+    // Use inclusive start bound
+    let start_bound = start_after.map(|id| Bound::inclusive(id + 1));
+
+    let mut query = crate::state::AUDIT_LOGS
+        .range(deps.storage, start_bound, None, Order::Ascending);
+
+    let mut logs: Vec<PublicIbcAuditLog> = Vec::new();
+
+    // Collect logs with pagination
+    let limit = limit.unwrap_or(100) as usize;
+    for item in query.by_ref() {
+        if logs.len() >= limit {
+            break;
+        }
+        let (id, log_entry) = item?;
+        logs.push(PublicIbcAuditLog {
+            id,
+            packet_sequence: log_entry.packet_sequence,
+            source_channel: log_entry.source_channel,
+            event_type: log_entry.event_type,
+            timestamp: log_entry.timestamp,
+            details: log_entry.details,
+        });
+    }
+
+    // Get total count
+    let total_count = crate::state::NEXT_AUDIT_LOG_ID
+        .load(deps.storage)
+        .unwrap_or(0);
+
+    let response = AuditLogsResponse {
+        logs,
+        total_count,
+    };
+
+    to_json_binary(&response)
+}
+
+/// Query single audit log by ID
+fn query_audit_log(deps: Deps, id: u64) -> StdResult<Binary> {
+    let log_entry = crate::state::AUDIT_LOGS
+        .may_load(deps.storage, id)?
+        .map(|entry| PublicIbcAuditLog {
+            id,
+            packet_sequence: entry.packet_sequence,
+            source_channel: entry.source_channel,
+            event_type: entry.event_type,
+            timestamp: entry.timestamp,
+            details: entry.details,
+        });
+
+    to_json_binary(&log_entry)
+}
+
+/// Query pending verification state for packet
+fn query_pending_verification(
+    deps: Deps,
+    channel_id: String,
+    sequence: u64,
+) -> StdResult<Binary> {
+    let key = (channel_id.clone(), sequence);
+    let pending = crate::state::PENDING_VERIFICATIONS.may_load(deps.storage, key)?;
+
+    let response = if let Some(pending) = pending {
+        PendingVerificationResponse {
+            packet_sequence: pending.packet_sequence,
+            source_channel: pending.source_channel,
+            algorithm_version: pending.algorithm_version,
+            sent_at: pending.sent_at,
+            timeout_seconds: pending.timeout_seconds,
+            is_pending: true,
+        }
+    } else {
+        PendingVerificationResponse {
+            packet_sequence: sequence,
+            source_channel: channel_id,
+            algorithm_version: "unknown".to_string(),
+            sent_at: 0,
+            timeout_seconds: 0,
+            is_pending: false,
+        }
+    };
+
+    to_json_binary(&response)
+}
+
+/// Query verification result for packet
+fn query_verification_result(
+    deps: Deps,
+    channel_id: String,
+    sequence: u64,
+) -> StdResult<Binary> {
+    let key = (channel_id.clone(), sequence);
+    let result = crate::state::VERIFICATION_RESULTS.may_load(deps.storage, key)?;
+
+    let response = result.map(|r| VerificationResultResponse {
+        packet_sequence: sequence,
+        source_channel: channel_id,
+        status: match r.status {
+            crate::state::VerificationStatus::Valid => "valid".to_string(),
+            crate::state::VerificationStatus::Invalid => "invalid".to_string(),
+        },
+        verified_at: r.verified_at,
+        details: r.details,
+    });
+
+    to_json_binary(&response)
+}
+
 /// Execute handler
 #[entry_point]
 pub fn execute(
@@ -517,10 +644,10 @@ pub fn execute(
 #[entry_point]
 pub fn ibc_channel_open(
     _deps: DepsMut,
-    env: Env,
+    _env: Env,
     msg: IbcChannelOpenMsg,
 ) -> Result<Option<Ibc3ChannelOpenResponse>, ContractError> {
-    ibc_impl::ibc_channel_open(env, msg)
+    ibc_impl::ibc_channel_open(_deps, msg)
         .map(Some)
         .map_err(|e| ContractError::IbcError(e.to_string()))
 }

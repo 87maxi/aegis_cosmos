@@ -90,3 +90,24 @@ pub const PENDING_VERIFICATIONS: Map<(String, u64), PendingVerification> =
 /// Map de resultados de verificación
 pub const VERIFICATION_RESULTS: Map<(String, u64), VerificationResult> =
     Map::new("verification_results");
+
+/// Log de auditoría para IBC events
+#[cw_serde]
+pub struct IbcAuditLog {
+    /// Secuencia del packet
+    pub packet_sequence: u64,
+    /// Canal de origen
+    pub source_channel: String,
+    /// Tipo de evento (send, receive, ack, timeout)
+    pub event_type: String,
+    /// Timestamp del evento
+    pub timestamp: u64,
+    /// Detalles del evento
+    pub details: Option<String>,
+}
+
+/// Next audit log ID counter
+pub const NEXT_AUDIT_LOG_ID: Item<u64> = Item::new("next_audit_log_id");
+
+/// Audit logs map
+pub const AUDIT_LOGS: Map<u64, IbcAuditLog> = Map::new("audit_logs");

@@ -37,7 +37,7 @@ struct IbcAckResponse {
 /// IBC Channel Open - Iniciar apertura de canal
 /// Valida capabilities del canal antes de abrir
 pub fn ibc_channel_open(
-    _env: Env,
+    _deps: DepsMut,
     msg: IbcChannelOpenMsg,
 ) -> Result<Ibc3ChannelOpenResponse, ContractError> {
     let channel = msg.channel();
@@ -59,8 +59,8 @@ pub fn ibc_channel_open(
 /// IBC Channel Connect - Conectar canal con counterparty
 /// Se llama cuando el counterparty ha completado la apertura
 pub fn ibc_channel_connect(
-    _deps: DepsMut,
-    _env: Env,
+    deps: DepsMut,
+    env: Env,
     msg: IbcChannelConnectMsg,
 ) -> Result<IbcBasicResponse, ContractError> {
     let channel = msg.channel();
@@ -72,6 +72,14 @@ pub fn ibc_channel_connect(
         ));
     }
 
+    // Log channel connect event for audit
+    let current_id = crate::state::NEXT_AUDIT_LOG_ID
+        .load(deps.storage)
+        .unwrap_or(0);
+    let new_id = current_id + 1;
+    crate::state::NEXT_AUDIT_LOG_ID.save(deps.storage, &new_id)?;
+    let _log_id = new_id;
+
     Ok(IbcBasicResponse::new()
         .add_attribute("action", "ibc_channel_connect")
         .add_attribute("channel_id", &channel.endpoint.channel_id)
@@ -80,17 +88,40 @@ pub fn ibc_channel_connect(
             "counterparty_endpoint",
             &channel.counterparty_endpoint.channel_id,
         )
-        .add_attribute("status", "connected"))
+        .add_attribute("status", "connected")
+        .add_event(cosmwasm_std::Event::new("ibc_channel_connect")
+            .add_attribute("channel", &channel.endpoint.channel_id)
+            .add_attribute("time", env.block.time.seconds().to_string())))
 }
 
 /// IBC Channel Close - Cerrar canal
 /// Se llama cuando el canal se cierra (por timeout o force close)
 pub fn ibc_channel_close(
-    _deps: DepsMut,
-    _env: Env,
+    deps: DepsMut,
+    env: Env,
     msg: IbcChannelCloseMsg,
 ) -> Result<IbcBasicResponse, ContractError> {
     let channel = msg.channel();
+
+    // LOG: Record channel close audit event
+    let current_id = crate::state::NEXT_AUDIT_LOG_ID
+        .load(deps.storage)
+        .unwrap_or(0);
+    let new_id = current_id + 1;
+    crate::state::NEXT_AUDIT_LOG_ID.save(deps.storage, &new_id)?;
+    let log_id = new_id;
+
+    crate::state::AUDIT_LOGS.save(
+        deps.storage,
+        log_id,
+        &crate::state::IbcAuditLog {
+            packet_sequence: 0,
+            source_channel: channel.endpoint.channel_id.clone(),
+            event_type: "ibc_channel_close".to_string(),
+            timestamp: env.block.time.seconds(),
+            details: Some(format!("Channel closed")),
+        }
+    )?;
 
     // CosmWasm 1.5: Use endpoint/counterparty_endpoint for channel info
     Ok(IbcBasicResponse::new()
@@ -125,6 +156,26 @@ pub fn ibc_packet_receive(
 
     // Get timestamp before passing env to internal function
     let timestamp = env.block.time.seconds();
+
+    // LOG: Record packet receive audit event
+    let current_id = crate::state::NEXT_AUDIT_LOG_ID
+        .load(deps.storage)
+        .unwrap_or(0);
+    let new_id = current_id + 1;
+    crate::state::NEXT_AUDIT_LOG_ID.save(deps.storage, &new_id)?;
+    let log_id = new_id;
+
+    crate::state::AUDIT_LOGS.save(
+        deps.storage,
+        log_id,
+        &crate::state::IbcAuditLog {
+            packet_sequence: packet.sequence,
+            source_channel: packet.dest.channel_id.clone(),
+            event_type: "ibc_packet_receive".to_string(),
+            timestamp,
+            details: Some(format!("Received packet for operation: {}", packet_data.operation)),
+        }
+    )?;
 
     // Verify the ZK proof if proof is provided
     let verification_status = if let Some(proof) = &packet_data.proof {
@@ -188,19 +239,42 @@ pub fn ibc_packet_ack(
 
     // Rollback: eliminar de PENDING_VERIFICATIONS
     let key = (packet.src.channel_id.clone(), packet.sequence);
-    PENDING_VERIFICATIONS.remove(deps.storage, key.clone());
 
-    // Store verification result for audit trail
-    let result = crate::state::VerificationResult {
-        status: match ack.verification_status.as_str() {
-            "valid" => crate::state::VerificationStatus::Valid,
-            "invalid" => crate::state::VerificationStatus::Invalid,
-            _ => crate::state::VerificationStatus::Invalid,
-        },
-        verified_at: env.block.time.seconds(),
-        details: Some(format!("Status: {}", ack.verification_status)),
-    };
-    crate::state::VERIFICATION_RESULTS.save(deps.storage, key.clone(), &result)?;
+    // LOG: Record audit event
+    let current_id = crate::state::NEXT_AUDIT_LOG_ID
+        .load(deps.storage)
+        .unwrap_or(0);
+    let new_id = current_id + 1;
+    crate::state::NEXT_AUDIT_LOG_ID.save(deps.storage, &new_id)?;
+    let log_id = new_id;
+
+    crate::state::AUDIT_LOGS.save(
+        deps.storage,
+        log_id,
+        &crate::state::IbcAuditLog {
+            packet_sequence: packet.sequence,
+            source_channel: packet.src.channel_id.clone(),
+            event_type: "ibc_packet_ack".to_string(),
+            timestamp: env.block.time.seconds(),
+            details: Some(format!("Ack status: {}", ack.verification_status)),
+        }
+    )?;
+
+    if PENDING_VERIFICATIONS.may_load(deps.storage, key.clone())?.is_some() {
+        PENDING_VERIFICATIONS.remove(deps.storage, key.clone());
+
+        // Store verification result for audit trail
+        let result = crate::state::VerificationResult {
+            status: match ack.verification_status.as_str() {
+                "valid" => crate::state::VerificationStatus::Valid,
+                "invalid" => crate::state::VerificationStatus::Invalid,
+                _ => crate::state::VerificationStatus::Invalid,
+            },
+            verified_at: env.block.time.seconds(),
+            details: Some(format!("Status: {}", ack.verification_status)),
+        };
+        crate::state::VERIFICATION_RESULTS.save(deps.storage, key.clone(), &result)?;
+    }
 
     Ok(Response::new()
         .add_attribute("action", "ibc_packet_ack")
@@ -223,8 +297,27 @@ pub fn ibc_packet_timeout(
     let packet_data: IbcPacketData = from_json(&packet.data)
         .map_err(|e| ContractError::IbcError(format!("Failed to parse packet data: {}", e)))?;
 
-    // Rollback: eliminar de PENDING_VERIFICATIONS
     let key = (packet.src.channel_id.clone(), packet.sequence);
+
+    // LOG: Record timeout audit event
+    let current_id = crate::state::NEXT_AUDIT_LOG_ID
+        .load(deps.storage)
+        .unwrap_or(0);
+    let new_id = current_id + 1;
+    crate::state::NEXT_AUDIT_LOG_ID.save(deps.storage, &new_id)?;
+    let log_id = new_id;
+
+    crate::state::AUDIT_LOGS.save(
+        deps.storage,
+        log_id,
+        &crate::state::IbcAuditLog {
+            packet_sequence: packet.sequence,
+            source_channel: packet.src.channel_id.clone(),
+            event_type: "ibc_packet_timeout".to_string(),
+            timestamp: env.block.time.seconds(),
+            details: Some(format!("Packet timeout - rolled back")),
+        }
+    )?;
 
     if PENDING_VERIFICATIONS.may_load(deps.storage, key.clone())?.is_some() {
         PENDING_VERIFICATIONS.remove(deps.storage, key.clone());

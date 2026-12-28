@@ -102,6 +102,33 @@ pub enum QueryMsg {
     /// Stats de verificaciones
     #[returns(VerificationStatsResponse)]
     Stats {},
+    /// Historial de auditoría IBC
+    #[returns(AuditLogsResponse)]
+    AuditLogs {
+        /// Paginación: inicio (opcional)
+        start_after: Option<u64>,
+        /// Paginación: límite
+        limit: Option<u32>,
+    },
+    /// Info de packet IBC específico
+    #[returns(Option<IbcAuditLog>)]
+    AuditLog { id: u64 },
+    /// Verificar pending verification para packet
+    #[returns(PendingVerificationResponse)]
+    PendingVerification {
+        /// Canal de origen
+        channel_id: String,
+        /// Secuencia del packet
+        sequence: u64,
+    },
+    /// Verificar verification result para packet
+    #[returns(Option<VerificationResultResponse>)]
+    VerificationResult {
+        /// Canal de origen
+        channel_id: String,
+        /// Secuencia del packet
+        sequence: u64,
+    },
 }
 
 /// Info del contrato
@@ -142,4 +169,62 @@ pub struct ProofTypeStats {
 pub struct MigrateMsg {
     /// Nueva versión del contrato
     pub new_version: String,
+}
+
+/// Respuesta de historial de auditoría
+#[cw_serde]
+pub struct AuditLogsResponse {
+    /// Lista de eventos de auditoría
+    pub logs: Vec<IbcAuditLog>,
+    /// Total de eventos (para paginación)
+    pub total_count: u64,
+}
+
+/// Respuesta de pending verification
+#[cw_serde]
+pub struct PendingVerificationResponse {
+    /// Secuencia del packet
+    pub packet_sequence: u64,
+    /// Canal de origen
+    pub source_channel: String,
+    /// Version del algoritmo
+    pub algorithm_version: String,
+    /// Timestamp de envío
+    pub sent_at: u64,
+    /// Timeout en segundos
+    pub timeout_seconds: u64,
+    /// Estado del pending
+    pub is_pending: bool,
+}
+
+/// Respuesta de verification result
+#[cw_serde]
+pub struct VerificationResultResponse {
+    /// Secuencia del packet
+    pub packet_sequence: u64,
+    /// Canal de origen
+    pub source_channel: String,
+    /// Status de verificación
+    pub status: String,
+    /// Timestamp de verificación
+    pub verified_at: u64,
+    /// Detalles
+    pub details: Option<String>,
+}
+
+/// Log de auditoría IBC (versión pública)
+#[cw_serde]
+pub struct IbcAuditLog {
+    /// ID del log
+    pub id: u64,
+    /// Secuencia del packet
+    pub packet_sequence: u64,
+    /// Canal de origen
+    pub source_channel: String,
+    /// Tipo de evento (send, receive, ack, timeout, channel_open, channel_connect, channel_close)
+    pub event_type: String,
+    /// Timestamp del evento
+    pub timestamp: u64,
+    /// Detalles del evento
+    pub details: Option<String>,
 }
