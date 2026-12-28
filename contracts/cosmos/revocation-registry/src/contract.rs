@@ -64,12 +64,9 @@ fn execute_record_revocation(
     reason: Option<String>,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let admin_addr = deps.api.addr_validate(&config.admin)?;
 
-    if config.paused {
-        return Err(ContractError::Paused);
-    }
-
-    if info.sender.to_string() != config.admin {
+    if info.sender != admin_addr {
         return Err(ContractError::Unauthorized("Only admin can record revocations".to_string()));
     }
 
@@ -113,8 +110,9 @@ fn execute_update_admin(
     new_admin: String,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let admin_addr = deps.api.addr_validate(&config.admin)?;
 
-    if info.sender.to_string() != config.admin {
+    if info.sender != admin_addr {
         return Err(ContractError::Unauthorized(
             "Only admin can update admin".to_string(),
         ));
@@ -139,8 +137,9 @@ fn execute_toggle_pause(
     info: MessageInfo,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let admin_addr = deps.api.addr_validate(&config.admin)?;
 
-    if info.sender.to_string() != config.admin {
+    if info.sender != admin_addr {
         return Err(ContractError::Unauthorized(
             "Only admin can toggle pause".to_string(),
         ));

@@ -68,12 +68,9 @@ fn execute_add_leaf(
     leaf: Vec<u8>,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let admin_addr = deps.api.addr_validate(&config.admin)?;
 
-    if config.paused {
-        return Err(ContractError::Paused);
-    }
-
-    if info.sender.to_string() != config.admin {
+    if info.sender != admin_addr {
         return Err(ContractError::Unauthorized("Only admin can add leaves".to_string()));
     }
 
@@ -106,12 +103,9 @@ fn execute_update_root(
     info: MessageInfo,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let admin_addr = deps.api.addr_validate(&config.admin)?;
 
-    if config.paused {
-        return Err(ContractError::Paused);
-    }
-
-    if info.sender.to_string() != config.admin {
+    if info.sender != admin_addr {
         return Err(ContractError::Unauthorized("Only admin can update root".to_string()));
     }
 
@@ -203,8 +197,9 @@ fn execute_update_admin(
     new_admin: String,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let admin_addr = deps.api.addr_validate(&config.admin)?;
 
-    if info.sender.to_string() != config.admin {
+    if info.sender != admin_addr {
         return Err(ContractError::Unauthorized(
             "Only admin can update admin".to_string(),
         ));
@@ -229,8 +224,9 @@ fn execute_toggle_pause(
     info: MessageInfo,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let admin_addr = deps.api.addr_validate(&config.admin)?;
 
-    if info.sender.to_string() != config.admin {
+    if info.sender != admin_addr {
         return Err(ContractError::Unauthorized(
             "Only admin can toggle pause".to_string(),
         ));
@@ -311,7 +307,7 @@ fn query_verify_proof(
     }
 
     let current_root = CURRENT_ROOT.may_load(deps.storage)?;
-    let verified = current_root.map_or(false, |r| r.root == current);
+    let verified = current_root.is_some_and(|r| r.root == current);
 
     to_json_binary(&verified)
 }

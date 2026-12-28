@@ -101,12 +101,9 @@ fn execute_issue_credential(
     expiration_days: Option<u64>,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
-    
-    if config.paused {
-        return Err(ContractError::Paused);
-    }
+    let issuer_addr = deps.api.addr_validate(&config.issuer)?;
 
-    if info.sender.to_string() != config.issuer {
+    if info.sender != issuer_addr {
         return Err(ContractError::Unauthorized(
             "Only issuer can issue credentials".to_string(),
         ));
@@ -171,12 +168,9 @@ fn execute_revoke_credential(
     reason: Option<String>,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
-    
-    if config.paused {
-        return Err(ContractError::Paused);
-    }
+    let issuer_addr = deps.api.addr_validate(&config.issuer)?;
 
-    if info.sender.to_string() != config.issuer {
+    if info.sender != issuer_addr {
         return Err(ContractError::Unauthorized(
             "Only issuer can revoke credentials".to_string(),
         ));
@@ -228,8 +222,9 @@ fn execute_update_issuer(
     default_expiration_days: Option<u64>,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let issuer_addr = deps.api.addr_validate(&config.issuer)?;
 
-    if info.sender.to_string() != config.issuer {
+    if info.sender != issuer_addr {
         return Err(ContractError::Unauthorized(
             "Only issuer can update issuer config".to_string(),
         ));
@@ -259,8 +254,9 @@ fn execute_toggle_pause(
     info: MessageInfo,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let issuer_addr = deps.api.addr_validate(&config.issuer)?;
 
-    if info.sender.to_string() != config.issuer {
+    if info.sender != issuer_addr {
         return Err(ContractError::Unauthorized(
             "Only issuer can toggle pause".to_string(),
         ));
@@ -282,8 +278,9 @@ fn execute_transfer_issuer(
     new_issuer: String,
 ) -> Result<Response, ContractError> {
     let config = CONFIG.load(deps.storage)?;
+    let issuer_addr = deps.api.addr_validate(&config.issuer)?;
 
-    if info.sender.to_string() != config.issuer {
+    if info.sender != issuer_addr {
         return Err(ContractError::Unauthorized(
             "Only current issuer can transfer issuer role".to_string(),
         ));
@@ -353,7 +350,7 @@ fn query_get_credentials_by_subject(
 
     let credentials: StdResult<Vec<CredentialResponse>> = ids
         .iter()
-        .skip_while(|id| start_after.as_ref().map_or(false, |s| *id <= s))
+        .skip_while(|id| start_after.as_ref().is_some_and(|s| *id <= s))
         .take(limit.unwrap_or(20) as usize)
         .map(|id| {
             let cred = CREDENTIALS.load(deps.storage, id.clone())?;

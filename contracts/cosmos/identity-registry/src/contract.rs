@@ -78,15 +78,15 @@ fn execute_register_identity(
     wallet: String,
     verification_level: VerificationLevel,
 ) -> Result<Response, ContractError> {
-    let admin = ADMIN.load(deps.storage)?;
-    if info.sender.to_string() != admin {
+    let admin_addr = deps.api.addr_validate(&ADMIN.load(deps.storage)?)?;
+    if info.sender != admin_addr {
         return Err(ContractError::Unauthorized("Only admin can register identities".to_string()));
     }
 
     let profile = IdentityProfile {
         did: did.clone(),
         wallet: wallet.clone(),
-        verification_level: verification_level.into(),
+        verification_level: u8::from(verification_level),
         created_at: 0,
         updated_at: 0,
         status: IdentityStatus::Active as u8,
@@ -110,7 +110,7 @@ pub fn query(deps: Deps, _env: Env, msg: QueryMsg) -> StdResult<Binary> {
             let admin = ADMIN.load(deps.storage)?;
             to_json_binary(&admin)
         }
-        QueryMsg::GetConfig {} => to_json_binary(&serde_json::to_value(&serde_json::json!({})).map_err(|e| cosmwasm_std::StdError::generic_err(e.to_string()))?),
+        QueryMsg::GetConfig {} => to_json_binary(&serde_json::to_value(serde_json::json!({})).map_err(|e| cosmwasm_std::StdError::generic_err(e.to_string()))?),
         QueryMsg::GetVerificationCounts {} => to_json_binary(&Vec::<(String, u64)>::new()),
         QueryMsg::GetStatusCounts {} => to_json_binary(&Vec::<(String, u64)>::new()),
     }

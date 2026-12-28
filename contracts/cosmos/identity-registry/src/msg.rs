@@ -32,9 +32,9 @@ impl TryFrom<u8> for VerificationLevel {
     }
 }
 
-impl Into<u8> for VerificationLevel {
-    fn into(self) -> u8 {
-        match self {
+impl From<VerificationLevel> for u8 {
+    fn from(val: VerificationLevel) -> Self {
+        match val {
             VerificationLevel::None => 0,
             VerificationLevel::Basic => 1,
             VerificationLevel::Enhanced => 2,
