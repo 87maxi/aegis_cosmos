@@ -20,6 +20,8 @@ pub struct Config {
     pub admin: String,
     /// Whether contract is paused
     pub paused: bool,
+    /// Credential issuer contract address (for inter-contract queries)
+    pub credential_issuer_addr: Option<String>,
 }
 
 impl Default for Config {
@@ -27,6 +29,7 @@ impl Default for Config {
         Self {
             admin: "admin".to_string(),
             paused: false,
+            credential_issuer_addr: None,
         }
     }
 }

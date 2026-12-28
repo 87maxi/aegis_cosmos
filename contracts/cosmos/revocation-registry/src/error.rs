@@ -19,4 +19,7 @@ pub enum ContractError {
 
     #[error("Contract is paused")]
     Paused,
+
+    #[error("Credential issuer query failed: {0}")]
+    CredentialIssuerQuery(String),
 }

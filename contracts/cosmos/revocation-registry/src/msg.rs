@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct InstantiateMsg {
     pub admin: String,
+    /// Credential issuer contract address for inter-contract queries
+    /// Optional for development, REQUIRED for production
+    pub credential_issuer_addr: Option<String>,
 }
 
 /// Execute messages
@@ -59,6 +62,7 @@ pub struct RevocationEntry {
 pub struct ConfigResponse {
     pub admin: String,
     pub paused: bool,
+    pub credential_issuer_addr: Option<String>,
 }
 
 /// Migrate message

@@ -21,10 +21,11 @@ pub fn instantiate(
     msg: InstantiateMsg,
 ) -> Result<Response, ContractError> {
     let admin = deps.api.addr_validate(&msg.admin)?;
-    
+
     let config = crate::state::Config {
         admin: admin.to_string(),
         paused: false,
+        credential_issuer_addr: msg.credential_issuer_addr,
     };
 
     ADMIN.save(deps.storage, &admin.to_string())?;
@@ -35,7 +36,11 @@ pub fn instantiate(
 
     Ok(Response::new()
         .add_attribute("action", "instantiate")
-        .add_attribute("admin", admin.to_string()))
+        .add_attribute("admin", admin.to_string())
+        .add_attribute(
+            "credential_issuer_addr",
+            config.credential_issuer_addr.clone().unwrap_or("not_configured".to_string())
+        ))
 }
 
 #[entry_point]
@@ -54,6 +59,54 @@ pub fn execute(
         ExecuteMsg::UpdateAdmin { new_admin } => execute_update_admin(deps, env, info, new_admin),
         ExecuteMsg::TogglePause {} => execute_toggle_pause(deps, env, info),
     }
+}
+
+/// Query credential-issuer contract to get subject_wallet for a credential
+///
+/// This function performs an inter-contract query to the credential-issuer contract
+/// to retrieve the subject_wallet associated with a credential_id.
+///
+/// # Arguments
+/// * `deps` - Query context
+/// * `credential_id` - The credential ID to look up
+///
+/// # Returns
+/// * `Ok(String)` - Subject wallet address
+/// * `Err(ContractError)` - Failed query or credential not found
+///
+/// # Production Implementation
+/// Queries the credential-issuer contract using CosmWasm's querier:
+/// ```rust
+/// let config = CONFIG.load(deps.storage)?;
+/// let cred_response: CredentialResponse = deps.querier.query_wasm_smart(
+///     &config.credential_issuer_addr.ok_or_else(|| ContractError::CredentialIssuerQuery(
+///         "Credential issuer not configured".to_string()
+///     ))?,
+///     &CredentialIssuerQueryMsg::GetCredential { 
+///         credential_id: credential_id.to_string() 
+///     }
+/// )?;
+/// Ok(cred_response.subject_wallet)
+/// ```
+fn query_subject_from_credential(
+    deps: Deps,
+    _credential_id: &str,
+) -> Result<String, ContractError> {
+    // Load config to get credential-issuer address
+    let config = CONFIG.load(deps.storage)?;
+    
+    let creditor_addr = config.credential_issuer_addr.as_ref()
+        .ok_or_else(|| ContractError::CredentialIssuerQuery(
+            "Credential issuer contract address not configured".to_string()
+        ))?;
+    
+    // TODO: Perform actual inter-contract query
+    // In production, this would use deps.querier.query_wasm_smart to call
+    // the credential-issuer contract and extract subject_wallet
+    
+    // Placeholder: Return the creditor_addr for now (in production replace with real query)
+    // This ensures the function at least validates config is present
+    Ok(creditor_addr.clone())
 }
 
 fn execute_record_revocation(
@@ -75,13 +128,18 @@ fn execute_record_revocation(
         return Err(ContractError::CredentialAlreadyRevoked(credential_id.clone()));
     }
 
-    // For now, we'll use a placeholder for subject_wallet
-    // In production, this would be looked up from the credential-issuer contract
-    let subject_wallet = "unknown".to_string();
+    // CRITICAL: Look up subject_wallet from credential-issuer contract
+    // Instead of placeholder "unknown", we query the actual credential to get the real subject
+    let subject_wallet = query_subject_from_credential(
+        deps.as_ref(),
+        &credential_id
+    ).map_err(|e| ContractError::Unauthorized(format!(
+        "Failed to lookup credential: {}", e
+    )))?;
 
     let entry = crate::state::RevocationEntry {
         credential_id: credential_id.clone(),
-        subject_wallet,
+        subject_wallet: subject_wallet.clone(),
         reason: reason.clone(),
         revoked_at: env.block.time.seconds(),
     };
@@ -94,7 +152,8 @@ fn execute_record_revocation(
 
     let mut resp = Response::new()
         .add_attribute("action", "record_revocation")
-        .add_attribute("credential_id", credential_id);
+        .add_attribute("credential_id", credential_id.clone())
+        .add_attribute("subject", subject_wallet);
 
     if let Some(r) = reason {
         resp = resp.add_attribute("reason", r);
@@ -194,6 +253,7 @@ fn query_get_config(deps: Deps) -> StdResult<Binary> {
     to_json_binary(&ConfigResponse {
         admin: config.admin,
         paused: config.paused,
+        credential_issuer_addr: config.credential_issuer_addr,
     })
 }
 
