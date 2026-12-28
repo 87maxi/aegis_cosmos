@@ -283,7 +283,26 @@ fn execute_vote(
 }
 
 /// Check proposal status based on votes and quorum
-/// Returns status: VotingPeriod, Passed, Rejected, QuorumNotReached, Vetoed
+/// Returns status: VotingPeriod, Passed, Rejected, QuorumNotReached, Closed
+///
+/// # Security
+/// Uses integer arithmetic ONLY to ensure determinism across all executions.
+/// Floating-point arithmetic (f64) is NOT used as it can produce different
+/// results on different platforms/durations due to precision loss.
+///
+/// Quorum check: If quorum_percent > 0, require minimum total_votes > 0
+/// Threshold check: yes_votes * 100 >= total_votes * threshold_percent
+///
+/// # Arguments
+/// * `proposal` - Reference to the proposal being evaluated
+/// * `threshold_percent` - Required percentage for yes votes to pass (0-100)
+/// * `quorum_percent` - Minimum participation percentage (0-100)
+///
+/// # Returns
+/// * `ProposalStatus::Passed` - Yes votes meet threshold
+/// * `ProposalStatus::Rejected` - Yes votes below threshold but quorum met
+/// * `ProposalStatus::QuorumNotReached` - Insufficient participation
+/// * `ProposalStatus::Closed` - No votes cast
 fn check_proposal_status(
     proposal: &Proposal,
     threshold_percent: u8,
@@ -294,20 +313,26 @@ fn check_proposal_status(
         proposal.yes_votes.u128() + proposal.no_votes.u128() + proposal.abstain_votes.u128();
 
     // Check if quorum is reached (minimum participation required)
-    // For now, use total votes as proxy for participation
     if quorum_percent > 0 && total_votes == 0 {
         return ProposalStatus::QuorumNotReached;
     }
 
-    // Check if yes votes exceed threshold
+    // Check if any votes were cast
     if total_votes == 0 {
         return ProposalStatus::Closed;
     }
 
-    let yes_percentage = (proposal.yes_votes.u128() as f64 / total_votes as f64) * 100.0;
-    let threshold_numeric = threshold_percent as f64;
+    // DETERMINISTIC INTEGER ARITHMETIC (NO FLOATING POINT)
+    // Check: yes_percentage >= threshold_percent
+    // Equivalent to: (yes_votes / total_votes) * 100 >= threshold_percent
+    // Rearranged: yes_votes * 100 >= total_votes * threshold_percent
+    //
+    // This avoids f64 precision issues and ensures the same result
+    // regardless of platform, compiler optimizations, or execution environment.
+    let yes_votes_u128 = proposal.yes_votes.u128();
+    let threshold_check = yes_votes_u128 * 100 >= total_votes * (threshold_percent as u128);
 
-    if yes_percentage >= threshold_numeric {
+    if threshold_check {
         ProposalStatus::Passed
     } else {
         ProposalStatus::Rejected

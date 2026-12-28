@@ -41,6 +41,10 @@ pub enum ContractError {
     /// Enclave no verificado
     #[error("Enclave no verificado: {0}")]
     EnclaveNotVerified(String),
+
+    /// Attestation inválida
+    #[error("Attestación inválida: {0}")]
+    InvalidAttestation(String),
 }
 
 /// Result type alias

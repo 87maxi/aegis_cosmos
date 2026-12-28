@@ -25,19 +25,43 @@ const CONTRACT_VERSION: &str = "0.1.0";
 
 /// Helper function to convert bytes to Fr field element
 /// Converts up to 32 bytes to a Fr field element using big-endian conversion
-/// Returns None if bytes exceed 32 bytes
+/// Returns None if bytes exceed 32 bytes OR if value >= BN254 field order
 ///
-/// This function is public for use in IBC packet verification
+/// # Security
+/// The BN254 curve has a field order of:
+/// 21888242871839275222246405745257275088548364400416034343698204633733899730049
+///
+/// Values >= field_order are invalid field elements and must be rejected.
+/// Using Fr::new_unchecked without validation can create invalid field elements
+/// that may cause proof verification to behave unpredictably or be rejected
+/// inconsistently across different implementations.
+///
+/// This function validates that the converted value is < field_order before
+/// creating the Fr element, ensuring all field elements are mathematically valid.
+///
+/// # Arguments
+/// * `bytes` - Bytes to convert (max 32 bytes, big-endian)
+///
+/// # Returns
+/// * `Some(Fr)` - Valid field element if bytes < field order
+/// * `None` - Invalid: bytes > 32 or value >= field order
+///
+/// # Security Impact
+/// - Prevents creation of invalid field elements
+/// - Ensures deterministic behavior across all ZK circuits
+/// - Blocks potential attacks using out-of-range byte values
 pub fn bytes_to_fr(bytes: &[u8]) -> Option<Fr> {
+    // Check byte length first
     if bytes.len() > 32 {
         return None;
     }
 
-    // Pad to 32 bytes if necessary
+    // Pad to 32 bytes if necessary (big-endian)
     let mut padded = [0u8; 32];
     padded[32 - bytes.len()..].copy_from_slice(bytes);
 
-    // Convert to u64 limbs (big-endian)
+    // Convert to u64 limbs (big-endian order)
+    // ark_bn254::Fr uses 4 x u64 limbs for representation
     let limbs = [
         u64::from_be_bytes(padded[24..32].try_into().ok()?),
         u64::from_be_bytes(padded[16..24].try_into().ok()?),
@@ -45,7 +69,99 @@ pub fn bytes_to_fr(bytes: &[u8]) -> Option<Fr> {
         u64::from_be_bytes(padded[0..8].try_into().ok()?),
     ];
 
-    Some(Fr::new_unchecked(ark_ff::BigInt::new(limbs)))
+    // Create BigInt from limbs
+    let bigint = ark_ff::BigInt::new(limbs);
+    
+    // Check if value >= BN254 field order
+    // BN254 field order: p = 2^254 + 2^224 - 2^112 - 2^96 + 2^32 + 1
+    // In hex: 0x30644e72e131a029b85045b68181585d97816a916871ca8d3c208c16d72cfd01
+    
+    // Field order limbs (from ark-bn254 source)
+    // High 16 bytes: 0x30644e72e131a029b85045b68181585d
+    // Low 16 bytes:  0x97816a916871ca8d3c208c16d72cfd01
+    
+    // Field order as u128 limbs (high, low)
+    const FIELD_ORDER_HIGH: u128 = 0x30644e72e131a029b85045b68181585d;
+    const FIELD_ORDER_LOW: u128 = 0x97816a916871ca8d3c208c16d72cfd01;
+    
+    // Extract padded value limbs
+    let padded_high: u128 = u128::from_be_bytes(padded[16..32].try_into().unwrap_or([0; 16]));
+    let padded_low: u128 = u128::from_be_bytes(padded[0..16].try_into().unwrap_or([0; 16]));
+    
+    // Check if padded value >= field order
+    if padded_high > FIELD_ORDER_HIGH || (padded_high == FIELD_ORDER_HIGH && padded_low >= FIELD_ORDER_LOW) {
+        return None; // Value >= field order, reject
+    }
+    
+    // Value is safely within field range, create Fr
+    Some(Fr::new(bigint))
+}
+
+/// Test helper to verify field order boundaries
+#[cfg(test)]
+mod bytes_to_fr_tests {
+    use super::*;
+    use ark_std::Zero;
+
+    #[test]
+    fn test_valid_small_value() {
+        // Small value well below field order
+        let bytes = vec![1u8];
+        let result = bytes_to_fr(&bytes);
+        assert!(result.is_some(), "Small valid value should be accepted");
+    }
+
+    #[test]
+    fn test_exact_zero() {
+        // Zero should always be valid
+        let bytes = vec![0u8; 32];
+        let result = bytes_to_fr(&bytes);
+        assert!(result.is_some(), "Zero should be valid");
+        assert_eq!(result.unwrap(), Fr::zero());
+    }
+
+    #[test]
+    fn test_boundary_under_field_order() {
+        // Value just under field order should be accepted
+        // Using a value known to be under field order
+        let mut under_bytes = [0u8; 32];
+        // Set high bytes to field_order_high - 1
+        under_bytes[16..32].copy_from_slice(&0x30644e72e131a029b85045b68181585cu128.to_be_bytes());
+        under_bytes[0..16].copy_from_slice(&0xffffffffffffffffffffffffffffffffu128.to_be_bytes());
+        
+        let result = bytes_to_fr(&under_bytes);
+        // This should be valid since it's under field order
+        assert!(result.is_some(), "Value just under field order should be accepted");
+    }
+
+    #[test]
+    fn test_boundary_over_field_order() {
+        // Value at or over field order should be rejected
+        let mut over_bytes = [0u8; 32];
+        // Set to exactly field order
+        over_bytes[16..32].copy_from_slice(&0x30644e72e131a029b85045b68181585du128.to_be_bytes());
+        over_bytes[0..16].copy_from_slice(&0x97816a916871ca8d3c208c16d72cfd01u128.to_be_bytes());
+        
+        let result = bytes_to_fr(&over_bytes);
+        assert!(result.is_none(), "Value at field order should be rejected");
+    }
+
+    #[test]
+    fn test_oversized_bytes() {
+        // More than 32 bytes should be rejected
+        let bytes = vec![1u8; 33];
+        let result = bytes_to_fr(&bytes);
+        assert!(result.is_none(), "33+ bytes should be rejected");
+    }
+
+    #[test]
+    fn test_32_bytes_boundary() {
+        // Exactly 32 bytes should be processed
+        let bytes = vec![255u8; 32];
+        let result = bytes_to_fr(&bytes);
+        // 255... (32 bytes) is definitely > field order, should be rejected
+        assert!(result.is_none(), "Very large 32-byte value should be rejected");
+    }
 }
 
 /// Entry point para instantiating el contrato
