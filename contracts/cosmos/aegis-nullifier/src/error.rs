@@ -26,17 +26,21 @@ pub enum ContractError {
     #[error("Version no soportada: {0}")]
     UnsupportedVersion(String),
 
-    /// Almacenamiento full
-    #[error("Almacenamiento full")]
+    /// Storage full
+    #[error("Storage full")]
     StorageFull,
 
-    /// Estado no encontrado
-    #[error("Estado no encontrado: {0}")]
+    /// State not found
+    #[error("State not found: {0}")]
     StateNotFound(String),
 
     /// Unauthorized
     #[error("{0}")]
     Unauthorized(String),
+
+    /// Rate limit exceeded
+    #[error("Rate limit exceeded: {0}")]
+    RateLimitExceeded(String),
 }
 
 /// Result type alias

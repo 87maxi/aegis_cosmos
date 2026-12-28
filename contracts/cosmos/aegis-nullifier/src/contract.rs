@@ -111,25 +111,41 @@ fn execute_register_nullifier(
         ));
     }
 
-    // Check rate limit for this address
     let config = CONFIG.load(deps.storage)?;
 
-    // Apply rate limiting if configured (simplified version)
+    // REAL RATE LIMITING: Check registrations per address within window
     if let Some(max_per_window) = config.rate_limit_max {
         if max_per_window > 0 {
-            // For simplicity, we skip rate limit enforcement here
-            // A full implementation would track registrations per address per window
-            let _window_start = env.block.time.seconds() - config.rate_limit_window_seconds;
-
-            // Save rate limit entry (placeholder for future implementation)
+            let window_start = env.block.time.seconds() - config.rate_limit_window_seconds;
+            
+            // Load or create rate limit entry
+            let mut rate_limit = crate::state::RATE_LIMITS
+                .may_load(deps.storage, info.sender.to_string())?
+                .unwrap_or_else(|| crate::state::RateLimitEntry {
+                    address: info.sender.to_string(),
+                    registrations: Vec::new(),
+                });
+            
+            // Filter out old registrations outside the window
+            rate_limit.registrations.retain(|&ts| ts > window_start);
+            
+            // Check if at limit
+            if rate_limit.registrations.len() >= max_per_window as usize {
+                return Err(ContractError::RateLimitExceeded(
+                    format!(
+                        "Max {} registrations per {} seconds exceeded",
+                        max_per_window,
+                        config.rate_limit_window_seconds
+                    )
+                ));
+            }
+            
+            // Add new registration timestamp
+            rate_limit.registrations.push(env.block.time.seconds());
             crate::state::RATE_LIMITS.save(
                 deps.storage,
                 info.sender.to_string(),
-                &crate::state::RateLimitEntry {
-                    address: info.sender.to_string(),
-                    last_registration_at: env.block.time.seconds(),
-                    count_in_window: 1,
-                },
+                &rate_limit,
             )?;
         }
     }

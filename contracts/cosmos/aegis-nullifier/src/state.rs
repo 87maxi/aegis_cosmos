@@ -39,10 +39,8 @@ pub struct Config {
 pub struct RateLimitEntry {
     /// Address del registrante
     pub address: String,
-    /// Timestamp del último registro en la ventana
-    pub last_registration_at: u64,
-    /// Count de registros en la ventana actual
-    pub count_in_window: u64,
+    /// Lista de timestamps de registros en la ventana actual
+    pub registrations: Vec<u64>,
 }
 
 /// Claves de almacenamiento
