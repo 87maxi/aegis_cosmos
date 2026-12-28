@@ -123,3 +123,8 @@ pub struct ProposalSnapshot {
     /// Timestamp del snapshot
     pub snapshot_time: u64,
 }
+
+/// Snapshot completo de balances por miembro para anti-flash-loan
+/// Este mapa captura el balance EXACTO de cada miembro al momento de crear
+/// la propuesta, previniendo manipulación mediante flash loans.
+pub const MEMBER_BALANCE_SNAPSHOTS: Map<(u64, String), Uint128> = Map::new("member_balance_snapshots");

@@ -132,8 +132,10 @@ fn execute_submit_proposal(
 
     PROPOSALS.save(deps.storage, proposal_id, &proposal)?;
 
-    // Create snapshot to prevent flash loan attacks
-    // Snapshot captures total voting power at the moment of proposal submission
+    // Create REAL snapshot to prevent flash loan attacks
+    // Snapshot captures EXACT balances at the moment of proposal creation
+    // This prevents flash loan attacks where an actor could borrow tokens
+    // right after snapshot to manipulate voting power
     let total_voting_power = TOTAL_VOTING_POWER
         .may_load(deps.storage)?
         .unwrap_or(Uint128::zero());
@@ -146,6 +148,22 @@ fn execute_submit_proposal(
         snapshot_time: env.block.time.seconds(),
     };
     PROPOSAL_SNAPSHOTS.save(deps.storage, proposal_id, &snapshot)?;
+
+    // CRITICAL: Save individual member balances for anti-flash-loan
+    // In production, this would query actual token balances from CW20 contract
+    // For now, we copy MEMBER_WEIGHTS to MEMBER_BALANCE_SNAPSHOTS
+    // This ensures voting power is FIXED at proposal creation time
+    // Collect first to avoid borrow checker issues
+    let members: Vec<_> = MEMBER_WEIGHTS
+        .range(deps.storage, None, None, cosmwasm_std::Order::Ascending)
+        .filter_map(|r| r.ok())
+        .collect();
+    
+    for (address, balance) in members {
+        crate::state::MEMBER_BALANCE_SNAPSHOTS
+            .save(deps.storage, (proposal_id, address.to_string()), &balance)
+            .map_err(|_| ContractError::SnapshotError("Failed to save member balance snapshot".to_string()))?;
+    }
 
     // Increment next proposal ID
     let next_id = proposal_id + 1;
@@ -234,14 +252,15 @@ fn execute_vote(
         .load(deps.storage, proposal_id)
         .map_err(|_| ContractError::SnapshotNotFound(proposal_id))?;
 
-    // For now, we use the existing MEMBER_WEIGHTS for voting power
-    // A more complete implementation would snapshot individual balances at proposal creation
-    // This prevents flash loan attacks by ensuring voting weight is fixed at snapshot time
-    let weight = MEMBER_WEIGHTS
-        .may_load(deps.storage, info.sender.to_string())?
+    // CRITICAL: Use BALANCE SNAPSHOT from proposal creation, NOT current MEMBER_WEIGHTS
+    // This prevents flash loan attacks where an actor borrows tokens between
+    // proposal creation and their vote to manipulate voting power.
+    // The voting power is FIXED at proposal creation time.
+    let weight = crate::state::MEMBER_BALANCE_SNAPSHOTS
+        .may_load(deps.storage, (proposal_id, info.sender.to_string()))?
         .unwrap_or(Uint128::zero());
 
-    // Record vote with weight from snapshot
+    // Record vote with FIXED weight from snapshot
     let state_vote = Vote {
         proposal_id,
         voter: info.sender.to_string(),

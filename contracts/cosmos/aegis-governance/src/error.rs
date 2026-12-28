@@ -61,6 +61,10 @@ pub enum ContractError {
     /// Snapshot no encontrado
     #[error("Snapshot no encontrado para propuesta: {0}")]
     SnapshotNotFound(u64),
+
+    /// Error al guardar snapshot
+    #[error("Error al guardar snapshot: {0}")]
+    SnapshotError(String),
 }
 
 /// Result type alias
